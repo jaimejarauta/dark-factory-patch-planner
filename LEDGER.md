@@ -1,0 +1,46 @@
+# Ledger
+
+Historian record. Times are CET (Europe/Madrid, UTC+1) unless stated otherwise.
+
+## Stage 1: exposure track
+
+- **Start:** 2026-12-15 23:32 CET (Lead's task dispatch, per handoff S1-H). The Lead's stage-start message gives 23:34 CET; the record uses the dispatch time as the earlier of the two.
+- **Base revision:** 759b302 ("mandates").
+- **End:** pending.
+
+### Items
+
+| Item | Work | Seat | Status |
+|---|---|---|---|
+| S1-01 | core/API | builder-a (`jaime.jarauta/builder-a-qc83`) | pending |
+| S1-02 | domain | builder-b (`jaime.jarauta/builder-b-qc82`) | pending |
+| S1-03 | planner variant B | builder-b | pending |
+| S1-04 | planner variant A | builder-a | pending |
+| S1-05 | verification | verifier (`jaime.jarauta/verifier-qc85`) | pending |
+| S1-06 | rig and bake-off | evaluator (`jaime.jarauta/evaluator-qc87`) | pending |
+| S1-07 | record keeping | historian (`jaime.jarauta/historian-qc84`) | in progress |
+
+### Commits
+
+Commits are added as they land, with the room message that asked for each, the seat that made it and its item id.
+
+| Commit | Room message | Seat | Item |
+|---|---|---|---|
+| (none yet) | | | |
+
+### Rejections
+
+None recorded yet.
+
+### Bake-offs
+
+None recorded yet.
+
+### Verdicts
+
+- Verifier: pending (S1-05)
+- Evaluator: pending (S1-06)
+
+### Usage and spend
+
+Pending the stage gate: usage file and per-seat spend (`band usage agents --json`) to be written at close.
