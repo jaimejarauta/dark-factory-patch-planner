@@ -247,6 +247,8 @@ Risk, not blocking: the first plan on a concentrated shape still takes about 0.5
 
 No HTTP score for 731556a is recorded: the Lead's close message says it is not needed to close the stage.
 
+Addendum to stage 2, after its close (evaluator, room msg d359e2bf): e349a4a scored in-process with the guard, on the same 10 fresh default quarters and 2 largest: 60.7 mean, identical to fda147b, largest 70.2 / 66.6, losses identical on all 12 quarters, worst plan 15 ms. No veto. The HTTP confirmation of e349a4a is to follow the Verifier's run.
+
 ## Stage 3: exposure track
 
 - **Start:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's stage 3 start message (room msg a1c23f03).
