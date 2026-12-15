@@ -119,4 +119,4 @@ Earlier verdict: fold in cand_lik only. The evaluator will score the folded revi
 
 ### Usage and spend
 
-Pending the stage gate: usage file and per-seat spend (`band usage agents --json`) to be written at close.
+Pending. A dry run (`python -m harness usage <workspace>`, scratch output only) counted 26 session logs, 18 opus-5-5 sessions, 4 sonnet-5-5 and 4 haiku-5-5. The stage needs exactly 6 seats, so the excludes are not yet known: the role and handle matches also appear in earlier rehearsal runs. The Lead has been asked in the room (msg 4aa14364) for the six session ids. Once they arrive: run the usage command with `--exclude` for every other id into `result/usage.json`, confirm `from 6 session(s)`, and record per-seat spend from `band usage agents --json`. Current `band usage agents --json` total, unattributed, across 181 sessions: $3,077.68 (not the stage figure).
