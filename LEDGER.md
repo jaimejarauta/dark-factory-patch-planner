@@ -188,3 +188,10 @@ Stage-2 starting-policy quarter loss, the baseline that scores 0:
 | 201 | largest | 261,110,927 |
 
 Four ecosystems with their own version orders, half the slots of stage 1 with slots shared between upgrades, and yanks and freezes. Scoring is as in stage 1. The rig is in `checks/eval-s2/`, outside the result repository.
+
+### Stage 2 commits (builders)
+
+| Commit | Room message | Seat | Item |
+|---|---|---|---|
+| abf6d57 | Lead handoff S2-B, msg 9779321b | builder-b | S2-02 domain for stage 2: four ecosystems' version text and order, PackageId, freezes, yanks |
+| 2a9d1fe | Lead handoff S2-B, msg 9779321b | builder-b | S2-03 stage 2 planner, first revision: shared slots chosen greedily by marginal gain, freezes, yanks, per-ecosystem order (room msg 9df14de2). Not yet scored by the Evaluator; in-process scoring waits on builder-a's state layer. |
