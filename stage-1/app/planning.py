@@ -1,7 +1,7 @@
 """Calls the planner and makes sure the plan it returns keeps rules 3 and 4 of section 1.
 
-The planner is chosen by the PLANNER environment variable: `a` -> app.planner_a,
-`b` -> app.planner_b, unset -> app.planner. If that module cannot be loaded, or raises,
+The planner is chosen by the PLANNER environment variable: `b` -> app.planner_b,
+unset -> app.planner. If that module cannot be loaded, or raises,
 the plan falls back to the starting policy of section 14 (what `enforce` does with an
 empty proposal).
 
@@ -25,7 +25,7 @@ _planner_name = None
 
 def planner_module_name() -> str:
     which = os.environ.get("PLANNER", "").strip().lower()
-    return {"a": "app.planner_a", "b": "app.planner_b"}.get(which, "app.planner")
+    return {"b": "app.planner_b"}.get(which, "app.planner")
 
 
 def _load():

@@ -20,7 +20,7 @@ add `-v exposure-data:/data`.
 |---|---|---|
 | `PORT` | `8080` | port to listen on |
 | `DATA_DIR` | `/data` | where the base document and the journal are kept |
-| `PLANNER` | unset | `a` or `b` selects `app/planner_a.py` or `app/planner_b.py` (bake-off); unset uses `app/planner.py` |
+| `PLANNER` | unset | `b` selects `app/planner_b.py` (for planner measurements); unset uses `app/planner.py` |
 | `FSYNC` | `0` | `1` also flushes each journal line to the disk (survives a machine crash, slower) |
 
 ## Without Docker
