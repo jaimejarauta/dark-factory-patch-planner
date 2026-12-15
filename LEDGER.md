@@ -249,6 +249,8 @@ No HTTP score for 731556a is recorded: the Lead's close message says it is not n
 
 Addendum to stage 2, after its close (evaluator, room msg d359e2bf): e349a4a scored in-process with the guard, on the same 10 fresh default quarters and 2 largest: 60.7 mean, identical to fda147b, largest 70.2 / 66.6, losses identical on all 12 quarters, worst plan 15 ms. No veto. The HTTP confirmation of e349a4a is to follow the Verifier's run.
 
+Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a over HTTP at 2 vCPU / 3 GiB, fresh seeds 4444121, 4185531, 4283203 and largest 9579991. Mean 65.7 (64.2, 65.9, 67.1), largest 69.0, identical to 0ab16df on all four quarters. Every quarter passed the rule checks and the audit. Worst latency 22 ms (POST /plans). The free joins of fda147b were already measured as identical to the old joins (room msg 42d1eae1). No veto. Stage 2 range: about 61 to 66 on default quarters and 67 to 70 on largest, against the stage 2 starting policy.
+
 ## Stage 3: exposure track
 
 - **Start:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's stage 3 start message (room msg a1c23f03).
