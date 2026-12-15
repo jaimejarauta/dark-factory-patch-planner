@@ -202,3 +202,14 @@ Four ecosystems with their own version orders, half the slots of stage 1 with sl
 ### Stage 2 first HTTP score (S2-07, evaluator, room msg d3deb61f)
 
 Service 0ab16df plus planner 2a9d1fe, over HTTP at 2 vCPU / 3 GiB, fresh seeds 1006937, 9393363, 6428826, 2901756; largest seed 8830117. Default quarters scored 70.4, 48.8, 62.7 and 62.9, mean **61.2**. Largest quarter **66.6**. Every quarter passed the stage 2 rule checks (slots, yanks, freezes, version order) and the audit. Worst latency 9 ms (POST /plans). In-process planner on 10 fresh default quarters plus 2 largest: mean 60.7, largest 70.2 and 66.6, worst plan 16 ms. HTTP and in-process losses match exactly. The bake-off waits on planner_a.py from builder-a. There is no previous stage 2 revision, so no change against one is recorded.
+
+### Stage 2 bake-off (S2-07, evaluator, room msg a4216c8f)
+
+In-process at c1b6bb5, same 10 fresh default quarters plus 2 largest (201, 8830117). Every quarter passed the rule checks and the audit.
+
+| Variant | Mean, 10 default | Largest 201 / 8830117 | Worst plan (Mac) |
+|---|---|---|---|
+| PLANNER=a (c1b6bb5) | 60.7 | 70.2 / 66.5 | 12 ms |
+| **PLANNER=b (kept)** | 60.7 | 70.2 / 66.6 | 13 ms |
+
+A near-tie. B is lower on 8 of 12 quarters, A on 1 (2901756, by 7,924), and 3 are equal. Over all 12, B's total loss is 44,141 lower, about 0.01%. Decision (evaluator): keep B and delete `planner_a.py`. The evaluator proposed folding A's speed path into B if the Verifier's concentrated-shape timing at 2 vCPU comes close to the 1 s limit. Builder-a reports 81 ms for A against 212 ms for B on this Mac. The evaluator will confirm both over HTTP once the Verifier's heavy run ends. Deleting `planner_a.py` is builder-a's job.
