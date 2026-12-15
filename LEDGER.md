@@ -114,7 +114,7 @@ Earlier verdict: fold in cand_lik only. The evaluator will score the folded revi
 
 ### Verdicts
 
-- Verifier: pending (S1-05)
+- Verifier: ACCEPTED 4a3a16d (S1-05). Shipped isolated suite passed; the Verifier's own suite reported 0 FAIL. Recorded from the Lead's message e2409cf8.
 - Evaluator: pending (S1-06)
 
 ### Usage and spend
