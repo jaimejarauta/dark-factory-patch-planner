@@ -6,19 +6,19 @@ Historian record. Times are CET (Europe/Madrid, UTC+1) unless stated otherwise.
 
 - **Start:** 2026-12-15 23:32 CET (Lead's task dispatch, per handoff S1-H). The Lead's stage-start message gives 23:34 CET; the record uses the dispatch time as the earlier of the two.
 - **Base revision:** 759b302 ("mandates").
-- **End:** pending.
+- **End:** 2026-12-16 00:11 CET (Europe/Madrid), when the Evaluator posted the final HTTP score (room msg 68d53e12). The Lead's formal close message was not in this record, so this is the last stage-1 score event.
 
 ### Items
 
 | Item | Work | Seat | Status |
 |---|---|---|---|
-| S1-01 | core/API | builder-a (`jaime.jarauta/builder-a-qc83`) | pending |
-| S1-02 | domain | builder-b (`jaime.jarauta/builder-b-qc82`) | pending |
-| S1-03 | planner variant B | builder-b | pending |
-| S1-04 | planner variant A | builder-a | pending |
-| S1-05 | verification | verifier (`jaime.jarauta/verifier-qc85`) | pending |
-| S1-06 | rig and bake-off | evaluator (`jaime.jarauta/evaluator-qc87`) | pending |
-| S1-07 | record keeping | historian (`jaime.jarauta/historian-qc84`) | in progress |
+| S1-01 | core/API | builder-a (`jaime.jarauta/builder-a-qc83`) | done: c38c7db, accepted by the Verifier (fix ff1eb71) |
+| S1-02 | domain | builder-b (`jaime.jarauta/builder-b-qc82`) | done: 94a0060 |
+| S1-03 | planner variant B | builder-b | done: 33d535e, revised through 63ada49 and 7b143cd, final cfb127c then 4a3a16d |
+| S1-04 | planner variant A | builder-a | done: 08ffd72; lost the bake-off to B and was not kept |
+| S1-05 | verification | verifier (`jaime.jarauta/verifier-qc85`) | done: accepted 4a3a16d |
+| S1-06 | rig and bake-off | evaluator (`jaime.jarauta/evaluator-qc87`) | done: baseline, HTTP scores, and bake-offs recorded |
+| S1-07 | record keeping | historian (`jaime.jarauta/historian-qc84`) | done: this ledger, LESSONS.md, and the usage file |
 
 ### Commits
 
@@ -30,6 +30,8 @@ Commits are added as they land, with the room message that asked for each, the s
 | 33d535e | S1-B handoff, msg 6b07c247 | builder-b | S1-03 planner variant B, first revision (room msg fe70f33d) |
 | c38c7db | S1-A handoff, msg 4b0fb473 | builder-a (`jaime.jarauta/builder-a-qc83`) | S1-01 service core and API (room msg 921f9cb9) |
 | 08ffd72 | S1-A handoff, msg 4b0fb473 | builder-a | S1-04 planner variant A, first revision, on top of ff1eb71 (room msg bd1c3603; builder-a's own simulator, not scored by the evaluator yet) |
+| 36b2448 | S1-05 Verifier acceptance | verifier (`jaime.jarauta/verifier-qc85`) | accepted 4a3a16d as final stage 1 (`verification/stage-1/accept-4a3a16d.md`) |
+| f2e5e0c | S1-05 Verifier progress | verifier | progress report only (`verification/progress.json`) |
 | 63ada49 | S1-08 handoff, msg 84351fce | builder-b | S1-08 restore newest-version tie-break in planner B (answers veto msg 111f8120) |
 
 ### Rejections
@@ -53,7 +55,7 @@ Starting-policy (§14) quarter loss, the baseline that scores 0:
 | 105 | default | 50,777,632 |
 | 201 | largest (300 deployments, 180 days) | 238,200,784 |
 
-Scoring: 100 × (baseline − service loss) / baseline, clipped to 0..100. A rule break, a response after 1 s, or a misreport scores 0. The rig and reference live in `checks/eval-s1/`, which is not part of the result repository. Still pending: the service's HTTP scores and worst latency by endpoint.
+Scoring: 100 × (baseline − service loss) / baseline, clipped to 0..100. A rule break, a response after 1 s, or a misreport scores 0. The rig and reference live in `checks/eval-s1/`, which is not part of the result repository. The service's HTTP scores are recorded below.
 
 ### HTTP scores (S1-06, evaluator, room msg 5cf8af9c)
 
@@ -106,16 +108,16 @@ Round 2 (evaluator, room msg ed884dd5), in-process on 10 default and 2 largest q
 
 Verdict: keep 7b143cd unchanged. Score: 51.1 (previous 50.6 at 63ada49). The evaluator will score the final stage-1 revision over HTTP after `planner_a.py` is deleted.
 
-Final (evaluator, room msg cd734326): cfb127c is final with no constant changes. Commit S1-10 (builder-b, answering Lead handoff msgs fa10c27e and d8ffe4f1, and builder-a review msg 90cb73c4) adds the policy in `app/planner.py` with release segments, and removes `planner_b.py`. Score in-process: 51.1 (previous 7b143cd: 51.1), identical loss on all 12 quarters. Largest 61.0 / 64.3. Worst plan 10 ms on this Mac. Worst-case one-package plan drops from 4.5 s to 0.19 s. HTTP confirmation at 2 vCPU / 3 GiB is pending the Verifier's end-of-run post.
+Final (evaluator, room msg cd734326): cfb127c is final with no constant changes. Commit S1-10 (builder-b, answering Lead handoff msgs fa10c27e and d8ffe4f1, and builder-a review msg 90cb73c4) adds the policy in `app/planner.py` with release segments, and removes `planner_b.py`. Score in-process: 51.1 (previous 7b143cd: 51.1), identical loss on all 12 quarters. Largest 61.0 / 64.3. Worst plan 10 ms on this Mac. Worst-case one-package plan drops from 4.5 s to 0.19 s. HTTP confirmation at 2 vCPU / 3 GiB is recorded in the Final HTTP score section below.
 
-Speed revision (evaluator, room msg acbee1e6): commit 4a3a16d (S1-10, builder-b, answering Lead handoff msg fa10c27e, evaluator verdict msg ed884dd5, builder-a re-time msg 502487e5) caches cost factors and precomputes segment versions. Plans identical to 7b143cd. Score in-process: 51.1 (previous cfb127c: 51.1), losses identical on all 12 quarters, largest 61.0 / 64.3. HTTP confirmation at 2 vCPU / 3 GiB pending the Verifier's heavy-run end.
+Speed revision (evaluator, room msg acbee1e6): commit 4a3a16d (S1-10, builder-b, answering Lead handoff msg fa10c27e, evaluator verdict msg ed884dd5, builder-a re-time msg 502487e5) caches cost factors and precomputes segment versions. Plans identical to 7b143cd. Score in-process: 51.1 (previous cfb127c: 51.1), losses identical on all 12 quarters, largest 61.0 / 64.3. HTTP confirmation at 2 vCPU / 3 GiB is recorded in the Final HTTP score section below.
 
 Earlier verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
 
 - Verifier: ACCEPTED 4a3a16d (S1-05). Shipped isolated suite passed; the Verifier's own suite reported 0 FAIL. Recorded from the Lead's message e2409cf8.
-- Evaluator: pending (S1-06)
+- Evaluator: final HTTP score 57.7 mean on 4a3a16d (below), no veto; stage 1 stands at about 50 to 58 on default quarters and 61 to 65 on largest quarters, against the §14 baseline.
 
 ### Usage and spend
 
@@ -139,3 +141,7 @@ Per-seat usage, final for stage 1: one `harness usage` run per seat, each exclud
 | historian | claude-haiku-5-5 | c6f3b07c | 27,697 |
 
 Per-seat dollar spend: unavailable. `band usage agents --json` returns one unattributed row for all 181 sessions ($3,077.68), and `harness usage` reports tokens only. The per-seat output tokens above (423,920) are slightly above the six-seat table, because the earlier run was taken before the seats' last turns were logged.
+
+### Final HTTP score (stage 1 close, evaluator room msg 68d53e12)
+
+4a3a16d over HTTP, 2 vCPU / 3 GiB, fresh seeds 4738854, 6249758, 5227410 and largest 3776963. Mean 57.7 (per quarter 53.7, 58.6, 53.5; largest 65.0). Previous revision in the same run: 57.9. The 0.2 gap is within noise; a paired in-process run on 20 more seeds put 4a3a16d +0.31 points per quarter ahead of 63ada49 (standard error 0.12). No veto. Rule and audit checks all passed. Worst request latency 5 ms.
