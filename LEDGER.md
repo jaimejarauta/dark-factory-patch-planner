@@ -65,7 +65,9 @@ Service at c38c7db, planner unset (so planner B at 9bb9166). Fresh seeds 893666,
 | 208361 | 49.0 |
 | **Mean** | **47.7** |
 
-Every quarter passed all rule checks and the full audit. HTTP losses match the in-process run exactly. Worst request latency at 2 vCPU / 3 GiB: 12 ms on POST /plans (limit 1 s). Largest-size quarter: pending, after the Verifier posts that the machine is free.
+Every quarter passed all rule checks and the full audit. HTTP losses match the in-process run exactly. Worst request latency at 2 vCPU / 3 GiB: 12 ms on POST /plans (limit 1 s). Largest-size quarters (300 deployments, 180 days, 2 vCPU / 3 GiB; room msg 4de05694): seed 201 scored 58.3 and seed 647213 scored 58.9. Both passed every rule check and the audit. Worst latency 17 ms (scan), plans 9 ms.
+
+Planner B at 63ada49, in-process, same six seeds as the veto: 50.3 mean (49.0, 52.2, 53.2, 45.1, 49.1, 53.0), identical to 33d535e. The veto on 9bb9166 is lifted.
 
 ### Bake-offs
 
