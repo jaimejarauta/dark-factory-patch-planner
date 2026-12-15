@@ -217,3 +217,9 @@ In-process at c1b6bb5, same 10 fresh default quarters plus 2 largest (201, 88301
 | **PLANNER=b (kept)** | 60.7 | 70.2 / 66.6 | 13 ms |
 
 A near-tie. B is lower on 8 of 12 quarters, A on 1 (2901756, by 7,924), and 3 are equal. Over all 12, B's total loss is 44,141 lower, about 0.01%. Decision (evaluator): keep B and delete `planner_a.py`. The evaluator proposed folding A's speed path into B if the Verifier's concentrated-shape timing at 2 vCPU comes close to the 1 s limit. Builder-a reports 81 ms for A against 212 ms for B on this Mac. The evaluator will confirm both over HTTP once the Verifier's heavy run ends. Deleting `planner_a.py` is builder-a's job.
+
+### Stage 2 HTTP bake-off and correction (S2-07, evaluator, room msg 95b6ed57)
+
+- **63aad65 scored in-process with the service guard applied, as served:** mean 60.7 on 10 fresh default quarters, the same as the previous revision (2a9d1fe, as served at c1b6bb5). Largest 70.2 / 66.6. Losses identical on all 12 quarters. Worst plan 26 ms. No veto.
+- **Correction:** the evaluator's earlier stage 2 in-process rig scored the planner alone, without `app/planning.enforce`, which the service runs on every plan. The guard adds free joins over HTTP. The evaluator now applies the guard in-process too, and it reproduces the HTTP loss exactly. The earlier claim that the 0ab16df HTTP losses matched planner-only 2a9d1fe exactly was wrong: they differ by at most 7,924 per quarter. Published scores are unchanged at one decimal.
+- **Bake-off, as served:** PLANNER=a and PLANNER=b give the same loss on 10 of 12 quarters. Decision stays B, since A is being removed and A's speed path is now in B. For information only: B without any joins after the slots are full had lower total loss on 8 of 12 quarters, about 0.01%, not worth a change.
