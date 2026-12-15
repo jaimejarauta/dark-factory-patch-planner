@@ -1,14 +1,15 @@
-"""Tests for app/planner_b.py: spec section 1 rules 3 and 4 on random fleets, determinism,
-and runtime at the spec's largest data volume. Run from stage-1/:
+"""Tests for app/planner.py: spec section 1 rules 3 and 4 on random fleets, determinism,
+agreement with a plain per-version reference, and runtime at the spec's largest data volume
+(spread over packages, and piled into one package). Run from stage-1/:
     python -m unittest discover -s tests
 """
 import random
 import time
 import unittest
 
+from app import planner
 from app.domain import Advisory, Deployment, Exposure, Snapshot, fix_by_for, in_ranges
-from app.planner import plan as service_plan
-from app.planner_b import plan
+from app.planner import plan
 
 try:
     from tests.sim_b import baseline_plan, make_world, simulate
@@ -38,6 +39,41 @@ def check_rules(test, snap, day, slots, upgrades):
             closers = [v for v in snap.releases.get(e.package, ())
                        if v > cur and not in_ranges(v, a.ranges)]
             test.assertEqual(closers, [], f"rule 4: {e} could still be closed")
+
+
+def reference_plan(snapshot, day, slots):
+    """The same policy scored version by version (no segments): slow but plain."""
+    if slots <= 0:
+        return []
+    scored = []
+    pairs = {}
+    for e in snapshot.exposures:
+        dep = snapshot.deployments[e.deployment_id]
+        if day % 7 in dep.windows and e.package in dep.packages:
+            pairs.setdefault((e.deployment_id, e.package), []).append(e)
+    for (dep_id, pkg), exps in pairs.items():
+        dep = snapshot.deployments[dep_id]
+        crit = dep.criticality
+        open_cost = {e.advisory_id: planner._cost(crit * snapshot.advisories[e.advisory_id].severity,
+                                                  snapshot.advisories[e.advisory_id], day, e.fix_by)
+                     for e in exps}
+        best = None
+        for v in sorted(v for v in snapshot.releases.get(pkg, ()) if v > dep.packages[pkg]):
+            inside = {a.advisory_id for a in snapshot.advisories.values()
+                      if a.package == pkg and in_ranges(v, a.ranges)}
+            closed = set(open_cost) - inside
+            if not closed:
+                continue
+            gain = sum(open_cost[aid] for aid in closed)
+            for aid in inside - set(open_cost):
+                a = snapshot.advisories[aid]
+                gain -= planner._cost(crit * a.severity, a, day, fix_by_for(a.severity, day))
+            if best is None or gain >= best[0]:
+                best = (gain, v)
+        if best is not None:
+            scored.append((-best[0], dep_id, pkg, best[1]))
+    scored.sort()
+    return [(d, p, v) for _, d, p, v in scored[:slots]]
 
 
 def random_snapshot(rng, day, n_deps=40, n_pkgs=12, n_adv=40):
@@ -111,16 +147,18 @@ class RuleTests(unittest.TestCase):
         snap = Snapshot(0, {}, {}, {}, [])
         self.assertEqual(plan(snap, 0, 10), [])
 
-    def test_service_uses_variant_b(self):
+    def test_same_as_per_version_reference(self):
         rng = random.Random(3)
-        snap = random_snapshot(rng, 9)
-        self.assertEqual(service_plan(snap, 9, 7), plan(snap, 9, 7))
+        for _ in range(300):
+            day = rng.randint(0, 150)
+            snap = random_snapshot(rng, day, n_pkgs=rng.choice([2, 12]), n_adv=rng.choice([5, 40]))
+            for slots in (1, 4, 1000):
+                self.assertEqual(plan(snap, day, slots), reference_plan(snap, day, slots))
 
 
 class ExpectedExploitTests(unittest.TestCase):
     def test_multiplier_sum_matches_day_by_day(self):
-        from app import planner_b
-        T = planner_b.EXPLOIT_T
+        T = planner.EXPLOIT_T
         for lik in (0, 1, 7, 120, 333, 999, 1000):
             for exploited in (None, 3, 50):
                 a = Advisory("A", "p", ((None, None),), 50, lik, 0, exploited)
@@ -131,7 +169,35 @@ class ExpectedExploitTests(unittest.TestCase):
                             want += 10000 * T
                         else:
                             want += 1000 * T + min(9000 * T, 9 * lik * k)
-                    self.assertEqual(planner_b._multiplier_sum(a, 10, first, last), want)
+                    self.assertEqual(planner._multiplier_sum(a, 10, first, last), want)
+
+
+class SegmentTests(unittest.TestCase):
+    def test_segments_match_brute_force(self):
+        rng = random.Random(17)
+        for _ in range(200):
+            versions = sorted({(rng.randint(0, 3), rng.randint(0, 6), 0) for _ in range(rng.randint(1, 30))})
+            advs = []
+            for i in range(rng.randint(0, 8)):
+                ranges = []
+                for _ in range(rng.randint(1, 4)):
+                    lo = (rng.randint(0, 3), rng.randint(0, 6), 0)
+                    hi = (lo[0], lo[1] + rng.randint(1, 3), 0)
+                    ranges.append((None if rng.random() < 0.2 else lo,
+                                   None if rng.random() < 0.2 else hi))
+                advs.append(Advisory(f"A{i}", "p", tuple(ranges), 50, 0, 0, None))
+            seg = planner._Package(versions, advs)
+            inside = set()
+            for j, start in enumerate(seg.starts):
+                if j == 0:
+                    inside = set(seg.containing_at(0))
+                else:
+                    inside = (inside - set(seg.leaves[j])) | set(seg.enters[j])
+                end = seg.starts[j + 1] if j + 1 < len(seg.starts) else len(versions)
+                for k in range(start, end):
+                    want = {a.advisory_id for a in advs if in_ranges(versions[k], a.ranges)}
+                    self.assertEqual(inside, want)
+                    self.assertEqual(set(seg.containing_at(k)), want)
 
 
 class DeterminismTests(unittest.TestCase):
@@ -200,6 +266,34 @@ def largest_snapshot(seed=1):
     return Snapshot(179, deployments, releases, advisories, exposures)
 
 
+def one_package_snapshot(seed=1, n_releases=3000, n_advisories=600, n_ranges=10):
+    """The volume limits piled into one package: 3,000 releases, 600 advisories with 10
+    ranges each, 300 deployments in today's window running it."""
+    rng = random.Random(seed)
+    versions = sorted({(rng.randint(0, 9), rng.randint(0, 99), rng.randint(0, 99))
+                       for _ in range(n_releases * 2)})[:n_releases]
+    advisories = {}
+    for i in range(n_advisories):
+        ranges = []
+        for _ in range(n_ranges):
+            lo = rng.randrange(len(versions))
+            hi = rng.randrange(lo + 1, len(versions) + 1)
+            ranges.append((versions[lo] if rng.random() < 0.9 else None,
+                           versions[hi] if hi < len(versions) else None))
+        aid = f"A{i:04d}"
+        advisories[aid] = Advisory(aid, "pkg", tuple(ranges), rng.randint(0, 100),
+                                   rng.randint(0, 1000), 0, rng.choice([None, 3]))
+    deployments, exposures = {}, []
+    for i in range(300):
+        v = versions[i % 5] if i % 2 else rng.choice(versions)  # half start at the oldest
+        dep_id = f"d{i:03d}"
+        deployments[dep_id] = Deployment(dep_id, "t", rng.randint(1, 5), tuple(range(7)), {"pkg": v})
+        for a in advisories.values():
+            if in_ranges(v, a.ranges):
+                exposures.append(Exposure(dep_id, a.advisory_id, "pkg", 2, fix_by_for(a.severity, 2)))
+    return Snapshot(10, deployments, {"pkg": versions}, advisories, exposures)
+
+
 class RuntimeTests(unittest.TestCase):
     def test_largest_volume_slots_1000(self):
         snap = largest_snapshot()
@@ -207,9 +301,26 @@ class RuntimeTests(unittest.TestCase):
         upgrades = plan(snap, 179, 1000)
         elapsed = time.perf_counter() - t0
         check_rules(self, snap, 179, 1000, upgrades)
-        print(f"\n[planner_b] largest volume: {len(snap.exposures)} open exposures, "
+        print(f"\n[planner] largest volume: {len(snap.exposures)} open exposures, "
               f"{len(upgrades)} upgrades, {elapsed * 1000:.0f} ms")
         self.assertLess(elapsed, 0.4)
+
+
+    def test_one_package_volume_slots_1000(self):
+        snap = one_package_snapshot()
+        t0 = time.perf_counter()
+        upgrades = plan(snap, 10, 1000)
+        elapsed = time.perf_counter() - t0
+        check_rules(self, snap, 10, 1000, upgrades)
+        print(f"\n[planner] one package, 3,000 releases x 600 advisories x 10 ranges: "
+              f"{len(snap.exposures)} open exposures, {len(upgrades)} upgrades, "
+              f"{elapsed * 1000:.0f} ms")
+        self.assertLess(elapsed, 0.4)
+
+    def test_one_package_same_as_reference(self):
+        snap = one_package_snapshot(seed=2, n_releases=120, n_advisories=40, n_ranges=10)
+        for slots in (1, 50, 1000):
+            self.assertEqual(plan(snap, 10, slots), reference_plan(snap, 10, slots))
 
 
 class QualityTests(unittest.TestCase):

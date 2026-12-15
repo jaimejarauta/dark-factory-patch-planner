@@ -1,6 +1,8 @@
-"""A small quarter simulator written from the stage 1 spec text, used to tune planner B.
+"""A small quarter simulator written from the stage 1 spec text, used by the planner tests.
 
-It is not the official world: fleet shapes and feed behaviour here are our own guesses.
+It is not the official world: fleet shapes and feed behaviour here are our own guesses, and
+it underestimated the planner's real gain badly (2-4% here, about 50% on the Evaluator's
+real-generator quarters), so planner choices were decided by the Evaluator's scores.
 Each simulated day: the feed publishes releases and advisories and flags exploits, some
 teams deploy on their own, ops asks for a plan, teams carry out its upgrades, and the day's
 loss is the sum of the weights of the exposures that hold afterwards (spec section 11).
@@ -209,7 +211,7 @@ def simulate(world, planner, slots, check=None):
 
 
 def main(argv):
-    from app.planner_b import plan as plan_b
+    from app.planner import plan as plan_b
     seeds = [int(s) for s in argv] or [1, 2, 3]
     for slots in (5, 20, 60, 200):
         tb = tp = 0
@@ -221,7 +223,7 @@ def main(argv):
             tb += lb
             tp += lp
             worst = max(worst, t)
-        print(f"slots={slots:4d} baseline={tb:>12d} planner_b={tp:>12d} "
+        print(f"slots={slots:4d} baseline={tb:>12d} planner={tp:>12d} "
               f"ratio={tp / tb:.4f} max_plan_ms={worst * 1000:.0f}")
 
 
