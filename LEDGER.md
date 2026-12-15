@@ -82,7 +82,18 @@ Planner B candidates, scored by the evaluator in-process on top of 63ada49 (room
 | cand_gap | 42.09 | 50.8 / 56.1 | 14 ms |
 | cand_look | 34.64 | 48.1 / 51.7 | 16 ms |
 
-Verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
+Planner A vs B bake-off (evaluator, room msg 569696be), both at their revisions, same quarters. A at 08ffd72, B at 63ada49:
+
+| Variant | Mean, 10 default | Largest 201 / 532118 | Worst latency over HTTP |
+|---|---|---|---|
+| PLANNER=a (08ffd72) | 39.16 | 48.0 / 55.1 | 9 ms |
+| **PLANNER=b (winner)** | **50.64** | **60.6 / 63.9** | 33 ms (plan, largest) |
+
+Planner B is better on every quarter, by 4.6 to 17.6 points. Every quarter of both variants passed the rule checks and the audit. Decision: planner B wins. The evaluator asked the room to delete `planner_a.py`. Builder-a owns that deletion; this record does not perform it.
+
+Current score, `ff1eb71` / `08ffd72` with PLANNER unset (so B): 50.6, against 47.7 for c38c7db.
+
+Earlier verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
 
