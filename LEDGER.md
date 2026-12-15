@@ -93,6 +93,19 @@ Planner B is better on every quarter, by 4.6 to 17.6 points. Every quarter of bo
 
 Current score, `ff1eb71` / `08ffd72` with PLANNER unset (so B): 50.6, against 47.7 for c38c7db.
 
+Round 2 (evaluator, room msg ed884dd5), in-process on 10 default and 2 largest quarters, against 7b143cd (planner B with cand_lik folded in):
+
+| Variant | Mean, 10 default | Largest | Wins / losses vs 7b143cd (of 12) |
+|---|---|---|---|
+| **7b143cd (kept)** | **51.09** | 61.0 / 64.3 | — |
+| cand_t15 | 51.03 | 61.6 / 64.4 | 5 / 6 |
+| cand_t60 | 50.94 | 61.0 / 64.1 | 2 / 8 |
+| cand_h10 | 50.83 | 60.4 / 64.3 | 3 / 8 |
+| cand_h14 | 50.44 | 59.9 / 64.4 | 4 / 8 |
+| cand_h21 | 49.55 | 59.1 / 64.5 | 1 / 11 |
+
+Verdict: keep 7b143cd unchanged. Score: 51.1 (previous 50.6 at 63ada49). The evaluator will score the final stage-1 revision over HTTP after `planner_a.py` is deleted.
+
 Earlier verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
