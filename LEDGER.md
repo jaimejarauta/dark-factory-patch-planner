@@ -267,8 +267,12 @@ Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a o
 | S3-03 | planner B | builder-b | in progress |
 | S3-04 | planner A | builder-a | in progress |
 | S3-05 | verification | verifier | in progress |
-| S3-06 | rig and bake-off | evaluator | in progress |
+| S3-06 | rig and bake-off | evaluator | in progress (started; stage 3 starting policy built, baselines running) |
 | S3-07 | record keeping | historian | in progress |
+
+### Stage 3 baseline (S3-06, evaluator, room msg 16f3ab4f)
+
+Starting-policy loss on seed 101, per profile: standard 216,365,506; shared 308,292,132; staggered 301,519,750. About four to six times the stage 2 loss on the same seed. The rig plays every quarter in all three profiles and scores the mean; baselines on 10 fresh default seeds and 2 largest seeds are running. The rig is in `checks/eval-s3/`, outside the result repository.
 
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
