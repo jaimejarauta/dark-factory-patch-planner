@@ -6,7 +6,7 @@ Historian record. Times are CET (Europe/Madrid, UTC+1) unless stated otherwise.
 
 - **Start:** 2026-12-15 23:32 CET (Lead's task dispatch, per handoff S1-H). The Lead's stage-start message gives 23:34 CET; the record uses the dispatch time as the earlier of the two.
 - **Base revision:** 759b302 ("mandates").
-- **End:** 2026-12-16 00:11 CET (Europe/Madrid), when the Evaluator posted the final HTTP score (room msg 68d53e12). The Lead's formal close message was not in this record, so this is the last stage-1 score event.
+- **End:** 2026-12-16 00:12 CET (Europe/Madrid), per the Lead's close message (room msg a1cbee0c). Stage-1 folder frozen from the moment the stage 2 spec opened.
 
 ### Items
 
