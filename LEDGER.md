@@ -147,3 +147,17 @@ Per-seat dollar spend: unavailable. `band usage agents --json` returns one unatt
 ### Final HTTP score (stage 1 close, evaluator room msg 68d53e12)
 
 4a3a16d over HTTP, 2 vCPU / 3 GiB, fresh seeds 4738854, 6249758, 5227410 and largest 3776963. Mean 57.7 (per quarter 53.7, 58.6, 53.5; largest 65.0). Previous revision in the same run: 57.9. The 0.2 gap is within noise; a paired in-process run on 20 more seeds put 4a3a16d +0.31 points per quarter ahead of 63ada49 (standard error 0.12). No veto. Rule and audit checks all passed. Worst request latency 5 ms.
+
+## Stage 2: exposure track
+
+- **Start:** 2026-12-16 00:13 CET (Europe/Madrid), per the Lead's stage 2 start message (room msg 5460bec4).
+- **Base revision:** e0a49ff (copy of 4a3a16d, the final stage 1 revision).
+- **End:** in progress. The stage 2 items and seat commits will be added here as each handoff lands.
+
+### Items
+
+Item list not yet posted in this record; to be filled from the Lead's handoffs.
+
+### Commits, rejections, bake-offs, verdicts, usage
+
+Recorded as each stage 2 handoff lands.
