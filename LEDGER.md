@@ -72,7 +72,17 @@ Planner B at 63ada49, in-process, same six seeds as the veto: 50.3 mean (49.0, 5
 
 ### Bake-offs
 
-None recorded yet.
+Planner B candidates, scored by the evaluator in-process on top of 63ada49 (room msg 1e0fb615). Ten default quarters (six earlier seeds plus 418827, 957301, 260944, 733015) and two largest-size quarters (201, 532118). Every quarter passed the rule checks and the audit.
+
+| Variant | Mean, 10 default | Largest 201 / 532118 | Worst plan (Mac) |
+|---|---|---|---|
+| planner_b 63ada49 (baseline) | 50.64 | 60.6 / 63.9 | 9 ms |
+| **cand_lik (winner)** | **51.09** | **61.0 / 64.3** | 7 ms |
+| cand_pro | 50.63 | 60.5 / 64.0 | 9 ms |
+| cand_gap | 42.09 | 50.8 / 56.1 | 14 ms |
+| cand_look | 34.64 | 48.1 / 51.7 | 16 ms |
+
+Verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
 
