@@ -106,6 +106,8 @@ Round 2 (evaluator, room msg ed884dd5), in-process on 10 default and 2 largest q
 
 Verdict: keep 7b143cd unchanged. Score: 51.1 (previous 50.6 at 63ada49). The evaluator will score the final stage-1 revision over HTTP after `planner_a.py` is deleted.
 
+Final (evaluator, room msg cd734326): cfb127c is final with no constant changes. Commit S1-10 (builder-b, answering Lead handoff msgs fa10c27e and d8ffe4f1, and builder-a review msg 90cb73c4) adds the policy in `app/planner.py` with release segments, and removes `planner_b.py`. Score in-process: 51.1 (previous 7b143cd: 51.1), identical loss on all 12 quarters. Largest 61.0 / 64.3. Worst plan 10 ms on this Mac. Worst-case one-package plan drops from 4.5 s to 0.19 s. HTTP confirmation at 2 vCPU / 3 GiB is pending the Verifier's end-of-run post.
+
 Earlier verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
