@@ -246,3 +246,17 @@ Risk, not blocking: the first plan on a concentrated shape still takes about 0.5
 - **Free joins, on 20 more fresh seeds:** best-gain joins (fda147b) and oldest-version joins (previous) give identical losses on all 20, mean 59.19. No joins at all scores 59.20, a difference of +0.007 points (standard error 0.009), which is noise. Decision: keep block 2c; it changes nothing measurable. fda147b is cleared on score.
 
 No HTTP score for 731556a is recorded: the Lead's close message says it is not needed to close the stage.
+
+## Stage 3: exposure track
+
+- **Start:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's stage 3 start message (room msg a1c23f03).
+- **Base revision:** 9417d53.
+- **End:** in progress. Stage 3 items and seat commits will be added as each handoff lands.
+
+### Items
+
+Item list not yet posted in this record; to be filled from the Lead's handoffs.
+
+### Commits, rejections, bake-offs, verdicts, usage
+
+Recorded as each stage 3 handoff lands.
