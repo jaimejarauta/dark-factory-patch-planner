@@ -156,7 +156,19 @@ Per-seat dollar spend: unavailable. `band usage agents --json` returns one unatt
 
 ### Items
 
-Item list not yet posted in this record; to be filled from the Lead's handoffs.
+| Item | Work | Seat | Status |
+|---|---|---|---|
+| S2-00 | copy of stage 1 (base e0a49ff) | lead | in progress |
+| S2-01 | service | builder-a | in progress |
+| S2-02 | versions | builder-b | in progress |
+| S2-03 | planner B | builder-b | in progress |
+| S2-04 | dashboard | builder-b | in progress |
+| S2-05 | planner A | builder-a | in progress |
+| S2-06 | verification | verifier | in progress |
+| S2-07 | rig and bake-off | evaluator | in progress |
+| S2-08 | record keeping | historian | in progress |
+
+Stage 1 close, for reference: 00:12 CET (Europe/Madrid), per the Lead's message a1cbee0c.
 
 ### Commits, rejections, bake-offs, verdicts, usage
 
