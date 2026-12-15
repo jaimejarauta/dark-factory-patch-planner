@@ -239,3 +239,10 @@ Checks, in a clean container at 2 vCPU / 3 GiB:
 - Shipped stage 2 suite, isolated: pass.
 
 Risk, not blocking: the first plan on a concentrated shape still takes about 0.5 s over HTTP, although builder-b measures about 50 ms for the planner alone. The time is spent outside the planner (probably the guard, or applying a 300-upgrade plan), leaving about 2x margin under the 1 s limit.
+
+### Stage 2 free-join check (S2-07, evaluator, room msg 42d1eae1)
+
+- **fda147b in-process with the guard, as served:** mean 60.7 on the same 10 fresh default quarters, identical to 2a9d1fe. Largest 70.2 / 66.6. Losses identical on all 12 quarters. Worst plan 17 ms on this Mac. No veto.
+- **Free joins, on 20 more fresh seeds:** best-gain joins (fda147b) and oldest-version joins (previous) give identical losses on all 20, mean 59.19. No joins at all scores 59.20, a difference of +0.007 points (standard error 0.009), which is noise. Decision: keep block 2c; it changes nothing measurable. fda147b is cleared on score.
+
+Still pending for the stage 2 close: the Evaluator's HTTP score for 731556a.
