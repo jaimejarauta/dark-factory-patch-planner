@@ -523,6 +523,16 @@ class TestHostileInput(Base):
                         or out == b"", out[:80])
         self.assertEqual(self.c.get("/health")[0], 200)
 
+    def test_http_versions_never_5xx(self):
+        for line in (b"GET /health HTTP/2.0", b"GET /health HTTP/9.9", b"GET /health HTTP/3",
+                     b"GET /health HTTP/1.2", b"GET /health HTTP/0.9", b"GET /health",
+                     b"GET /health HTTP/1.1 extra", b"GET /health FOO/1.1",
+                     b"GET /health HTTP/1.x"):
+            out = self.raw(line + b"\r\nHost: x\r\n\r\n")
+            status = out.split(b" ", 2)[1] if out.startswith(b"HTTP/") else b""
+            self.assertTrue(status == b"" or not status.startswith(b"5"), (line, out[:60]))
+        self.assertEqual(self.c.get("/health")[0], 200)
+
     def test_keepalive_after_refusal(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.svc.port, timeout=10)
         body = json.dumps({"package": "libz", "version": "1.0.0", "day": 0})

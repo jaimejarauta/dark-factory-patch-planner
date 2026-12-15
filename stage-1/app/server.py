@@ -52,11 +52,14 @@ class Handler(BaseHTTPRequestHandler):
     def send_error(self, code, message=None, explain=None):
         """Used by the base class for malformed request lines and headers."""
         self.close_connection = True
-        codes = {400: "bad_request", 408: "timeout", 414: "uri_too_long",
-                 431: "headers_too_large", 501: "method_not_allowed",
-                 505: "http_version_not_supported"}
+        codes = {400: "bad_request", 405: "method_not_allowed", 408: "timeout",
+                 414: "uri_too_long", 431: "headers_too_large"}
+        # malformed client input never gets a 5xx: an unknown method is 405, anything
+        # else the base class would answer with a 5xx (such as 505 for HTTP/2.0) is 400
         if code == 501:
             code = 405
+        elif code >= 500:
+            code = 400
         try:
             self._send(code, {"error": {"code": codes.get(code, "bad_request"),
                                         "message": message or "bad request"}})
