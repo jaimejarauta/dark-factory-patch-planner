@@ -30,12 +30,20 @@ add `-v exposure-data:/data`.
 ## Without Docker
 
 ```sh
-cd stage-1 && PORT=8080 DATA_DIR=./data python3.12 -m app.server
+cd stage-2 && PORT=8080 DATA_DIR=./data python3.12 -m app.server
+```
+
+To show the dashboard with data:
+
+```sh
+cd stage-2 && PORT=8080 DATA_DIR=./data python3.12 -m app.server
+python3.12 -m tests.demo_data http://127.0.0.1:8080     # resets, seeds 4 ecosystems, open/overdue/exploited; prints the ops token
+open http://127.0.0.1:8080/dashboard                     # paste demo-ops-token, Open
 ```
 
 ## Tests
 
-From `stage-1/`:
+From `stage-2/`:
 
 ```sh
 python3.12 -m unittest discover -s tests -t .     # API, stage-2, domain and planner tests

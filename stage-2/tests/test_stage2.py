@@ -220,6 +220,9 @@ class TestPlansYanksFreezes(S2):
         st, body = self.c.request("GET", "/dashboard")
         if os.path.exists(os.path.join(ROOT, "app", "dashboard.html")):
             self.assertEqual(st, 200)
+            with open(os.path.join(ROOT, "app", "dashboard.html"), "rb") as f:
+                self.assertEqual(body, f.read())
+            self.assertIn(b'data-testid="dashboard-token"', body)
         else:
             self.assertEqual(st, 404)
         for p in ("/static/../service.py", "/static/.hidden", "/static/nope.js"):

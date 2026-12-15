@@ -107,7 +107,11 @@ class Client:
         if r.will_close:
             conn.close()
             self._local.conn = None
-        return r.status, (json.loads(text) if text else None)
+        if not text:
+            return r.status, None
+        if (r.getheader("Content-Type") or "").startswith("application/json"):
+            return r.status, json.loads(text)
+        return r.status, text
 
     def get(self, path, token=None):
         return self.request("GET", path, token=token)
