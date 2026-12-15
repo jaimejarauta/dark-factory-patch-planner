@@ -149,7 +149,7 @@ class SpecExampleTests(unittest.TestCase):
         snap = Snapshot(7, deps, rel, adv, exps)
         self.assertEqual(plan(snap, 7, 1), [("d1", "libq", (2, 0, 0))])
         self.assertEqual(plan(snap, 7, 5),
-                         [("d1", "libq", (2, 0, 0)), ("d1", "libz", (1, 2, 0))])  # oldest closing
+                         [("d1", "libq", (2, 0, 0)), ("d1", "libz", (1, 3, 0))])  # newest closing
 
 
 def largest_snapshot(seed=1):

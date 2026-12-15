@@ -70,7 +70,10 @@ def _version_chain(rng: random.Random, n: int):
 
 
 def make_world(seed: int, n_deps=300, n_pkgs=100, n_adv=300, days=91, pkgs_per_dep=(10, 30),
-               self_deploy_rate=0.004, open_top=0.5):
+               self_deploy_rate=0.004, open_top=0.5, exploit_scale=0.3, exploit_delay=None):
+    """exploit_scale: an advisory is exploited with probability exploit_scale * likelihood /
+    1000. exploit_delay: None for a uniform day up to the end, else the mean of an
+    exponential delay after publication."""
     rng = random.Random(seed)
     pkgs = [f"p{i:03d}" for i in range(n_pkgs)]
     chains, release_day = {}, {}
@@ -102,8 +105,11 @@ def make_world(seed: int, n_deps=300, n_pkgs=100, n_adv=300, days=91, pkgs_per_d
         sev = min(100, int(rng.betavariate(2, 2) * 101))
         lik = rng.randint(0, 1000)
         exploited = None
-        if rng.random() < lik / 1000 * 0.3:
-            exploited = rng.randint(pub, days)
+        if rng.random() < lik / 1000 * exploit_scale:
+            if exploit_delay is None:
+                exploited = rng.randint(pub, days)
+            else:
+                exploited = pub + int(rng.expovariate(1 / exploit_delay))
         advisories.append(Advisory(f"A{i:04d}", p, tuple(ranges), sev, lik, pub, exploited))
 
     deps = []
