@@ -245,4 +245,4 @@ Risk, not blocking: the first plan on a concentrated shape still takes about 0.5
 - **fda147b in-process with the guard, as served:** mean 60.7 on the same 10 fresh default quarters, identical to 2a9d1fe. Largest 70.2 / 66.6. Losses identical on all 12 quarters. Worst plan 17 ms on this Mac. No veto.
 - **Free joins, on 20 more fresh seeds:** best-gain joins (fda147b) and oldest-version joins (previous) give identical losses on all 20, mean 59.19. No joins at all scores 59.20, a difference of +0.007 points (standard error 0.009), which is noise. Decision: keep block 2c; it changes nothing measurable. fda147b is cleared on score.
 
-The Lead's close message says the pending HTTP line is not needed to close, so no HTTP score for 731556a is recorded.
+No HTTP score for 731556a is recorded: the Lead's close message says it is not needed to close the stage.
