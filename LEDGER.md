@@ -32,7 +32,11 @@ Commits are added as they land, with the room message that asked for each, the s
 
 ### Rejections
 
-None recorded yet.
+- **9bb9166, planner B tie-break change (evaluator veto, room msg 111f8120).** Changed ties to the oldest version. Measured mean 47.9 against 50.3 for 33d535e on six fresh seeds, and 58.3 against 60.6 on the largest quarter. Effect: the tie-break change was reverted to newest-version-wins. The rejection is recorded; the builder-b reply is pending its own revision.
+
+### Lessons recorded
+
+See LESSONS.md, rule 1.
 
 ### Measurement baseline (S1-06, evaluator, room msg f0b21db5)
 
