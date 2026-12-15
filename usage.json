@@ -3,30 +3,30 @@
   "sessions": 6,
   "models": {
     "claude-opus-5-5": {
-      "input": 874,
-      "cache_write": 1032178,
-      "cache_read": 76768846,
-      "output": 389107,
+      "input": 1626,
+      "cache_write": 2067660,
+      "cache_read": 157448089,
+      "output": 749357,
       "first": "2026-12-15T22:32:31.138Z",
-      "last": "2026-12-15T23:12:24.371Z",
+      "last": "2026-12-15T23:43:17.327Z",
       "sessions": 4
     },
     "claude-sonnet-5-5": {
-      "input": 302,
-      "cache_write": 202549,
-      "cache_read": 19886804,
-      "output": 31650,
+      "input": 492,
+      "cache_write": 262527,
+      "cache_read": 38027946,
+      "output": 48085,
       "first": "2026-12-15T22:32:32.314Z",
-      "last": "2026-12-15T23:12:13.703Z",
+      "last": "2026-12-15T23:43:13.833Z",
       "sessions": 1
     },
     "claude-haiku-5-5": {
-      "input": 224,
-      "cache_write": 162615,
-      "cache_read": 11727323,
-      "output": 36492,
+      "input": 378,
+      "cache_write": 219717,
+      "cache_read": 23527811,
+      "output": 55438,
       "first": "2026-12-15T22:32:31.911Z",
-      "last": "2026-12-15T23:12:19.212Z",
+      "last": "2026-12-15T23:43:22.120Z",
       "sessions": 1
     }
   }
