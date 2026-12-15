@@ -26,17 +26,26 @@ How it chooses (to lower the quarter's loss):
     its slot.
   * If slots remain, every pair still without an upgrade gets one (rule 4): it joins a chosen
     group that closes one of its exposures, at no slot cost, or opens its own best group.
+  * Once the slots are full, a wren/heron/crane pair still without an upgrade joins the chosen
+    version that gains it most, if one is newer than its own and closes one of its exposures
+    (the service would add such joins itself, choosing the oldest version).
 Ties are broken by ecosystem, package name, version and deployment_id, so the result is
 deterministic. All ranking arithmetic is in integers.
 
 Speed: each advisory range covers a contiguous run of a package's sorted releases, so the
-releases split into segments whose versions lie in exactly the same advisories. A pair is
-scored once per segment, at the segment's newest release that is not yanked.
+releases split into segments whose versions lie in exactly the same advisories; a segment is
+scored at its newest release that is not yanked. A pair's gain at segment j is
+C - crit * N[j] - corr(j): N is one array per package, and corr changes only where the pair's
+own open advisories start or stop, so between two such points the best segment is one C-level
+min over a slice of N. Pairs alike in package, running version, criticality and open costs
+are scored once.
 """
 from __future__ import annotations
 
 import heapq
 from bisect import bisect_left, bisect_right
+
+_NONE = 1 << 62  # stands for "no release to pick in this segment" in the cost arrays
 
 from app.domain import (
     Advisory, PackageId, Snapshot, Version, fix_by_for, in_ranges, is_frozen,
@@ -128,6 +137,78 @@ class _Package:
                 k -= 1
             self.pick.append(k if k >= start else -1)
         self._containing: dict[int, frozenset] = {}
+        # spans[aid]: the segment ranges [js, je) whose versions the advisory contains.
+        self.spans: dict[str, list[tuple[int, int]]] = {}
+        opened: dict[str, int] = {}
+        for j in range(len(self.starts)):
+            for aid in self.leaves[j]:
+                self.spans.setdefault(aid, []).append((opened.pop(aid), j))
+            for aid in self.enters[j]:
+                opened[aid] = j
+        for aid, js in opened.items():
+            self.spans.setdefault(aid, []).append((js, len(self.starts)))
+        self.cost: list[int] = []  # N[j], set by price()
+
+    def price(self, new_base: dict[str, int]) -> None:
+        """N[j]: cost per criticality point of the advisories containing segment j, or _NONE
+        where the segment has no release to pick."""
+        total = 0
+        self.cost = []
+        for j in range(len(self.starts)):
+            for aid in self.leaves[j]:
+                total -= new_base[aid]
+            for aid in self.enters[j]:
+                total += new_base[aid]
+            self.cost.append(total if self.pick[j] >= 0 else _NONE)
+
+    def options(self, i: int, crit: int, open_cost: dict[str, int],
+                new_base: dict[str, int]) -> list[tuple[int, int]]:
+        """Up to OPTIONS_PER_PAIR (gain, version index) for a pair running a version just
+        below versions[i]: the best release of each stretch of segments between the pair's own
+        advisory range ends, best gain first (ties: newest)."""
+        starts, pick, cost = self.starts, self.pick, self.cost
+        n_seg = len(starts)
+        j0 = bisect_right(starts, i) - 1
+        C = sum(open_cost.values())
+        # events[j] = (change in corr, change in how many open advisories contain segment j)
+        events: dict[int, list[int]] = {}
+        corr, inside = 0, 0
+        for aid, c in open_cost.items():
+            d = c - crit * new_base[aid]
+            for js, je in self.spans.get(aid, ()):
+                if je <= j0:
+                    continue
+                if js <= j0:
+                    corr += d
+                    inside += 1
+                else:
+                    ev = events.setdefault(js, [0, 0])
+                    ev[0] += d
+                    ev[1] += 1
+                if je < n_seg:
+                    ev = events.setdefault(je, [0, 0])
+                    ev[0] -= d
+                    ev[1] -= 1
+        n_open = len(open_cost)
+        found: list[tuple[int, int]] = []
+        # Segment j0 holds the running version's successors; only releases >= i count.
+        if inside < n_open and pick[j0] >= i:
+            found.append((C - corr - crit * cost[j0], pick[j0]))
+        cuts = sorted(j for j in events if j > j0)
+        lo = j0 + 1
+        for hi in cuts + [n_seg]:
+            if lo < hi and inside < n_open:
+                part = cost[lo:hi]
+                m = min(part)
+                if m != _NONE:
+                    j = hi - 1 - part[::-1].index(m)  # newest segment with that cost
+                    found.append((C - corr - crit * m, pick[j]))
+            if hi < n_seg:
+                corr += events[hi][0]
+                inside += events[hi][1]
+            lo = hi
+        found.sort(reverse=True)  # best gain first, then newest
+        return found[:OPTIONS_PER_PAIR]
 
     def containing_at(self, i: int) -> frozenset:
         """Ids of the advisories whose ranges contain versions[i]."""
@@ -170,7 +251,7 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, PackageId,
 
     packages: dict[PackageId, _Package] = {}
     factor_cache: dict[tuple[str, int], int] = {}
-    new_cost_cache: dict[tuple[int, str], int] = {}
+    new_base: dict[str, int] = {}  # cost of newly opening an advisory, per criticality point
 
     def open_cost_of(crit: int, a: Advisory, fix_by: int) -> int:
         overdue_from = min(max(0, fix_by + 1 - day), HORIZON)
@@ -180,75 +261,52 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, PackageId,
             factor_cache[(a.advisory_id, overdue_from)] = f
         return crit * a.severity * f
 
-    def new_cost(crit: int, aid: str) -> int:
-        got = new_cost_cache.get((crit, aid))
-        if got is None:
-            a = advisories[aid]
-            got = _cost(crit * a.severity, a, day, fix_by_for(a.severity, day))
-            new_cost_cache[(crit, aid)] = got
-        return got
-
-    # ---- 1. Score each pair: its best options (gain, version index) among closing versions.
-    pair_opts: dict[tuple[str, PackageId], list[tuple[int, int]]] = {}
-    for (dep_id, pkg), exps in open_by_pair.items():
-        dep = deployments[dep_id]
+    def package(pkg: PackageId) -> _Package:
         p = packages.get(pkg)
         if p is None:
             p = _Package(sorted(snapshot.releases.get(pkg, ())), advs_by_pkg.get(pkg, []),
                          yanked_by_pkg.get(pkg, set()))
+            for a in p.advs:
+                if a.advisory_id not in new_base:
+                    new_base[a.advisory_id] = _cost(a.severity, a, day,
+                                                    fix_by_for(a.severity, day))
+            p.price(new_base)
             packages[pkg] = p
-        versions = p.versions
-        i = bisect_right(versions, dep.packages[pkg])  # first newer release
-        if i >= len(versions):
+        return p
+
+    # ---- 1. Score each pair: its best options (gain, version index) among closing versions.
+    # gain at segment j = C - crit * N[j] - corr(j), where C is the cost of all the pair's open
+    # exposures, N[j] the new-exposure cost of segment j per criticality point (one array per
+    # package) and corr(j) = sum over the pair's open advisories containing segment j of
+    # (open cost - crit * new cost). corr changes only at the pair's own advisories' range
+    # ends, so between two of those the best segment is a min over a slice of N.
+    # Pairs with the same package, running version, criticality and open costs score alike.
+    pair_opts: dict[tuple[str, PackageId], list[tuple[int, int]]] = {}
+    pair_open: dict[tuple[str, PackageId], tuple[int, int, dict]] = {}
+    class_opts: dict = {}
+    for (dep_id, pkg), exps in open_by_pair.items():
+        dep = deployments[dep_id]
+        p = package(pkg)
+        i = bisect_right(p.versions, dep.packages[pkg])  # first newer release
+        if i >= len(p.versions):
             continue
         crit = dep.criticality
         open_cost = {}
         for e in exps:
-            open_cost[e.advisory_id] = open_cost_of(crit, advisories[e.advisory_id], e.fix_by)
-
-        inside = p.containing_at(i)
-        gain, n_closed = 0, 0
-        for aid, c in open_cost.items():
-            if aid not in inside:
-                gain += c
-                n_closed += 1
-        for aid in inside:
-            if aid not in open_cost:
-                gain -= new_cost(crit, aid)
-
-        starts, pick, leaves, enters = p.starts, p.pick, p.leaves, p.enters
-        j = bisect_right(starts, i) - 1
-        last = len(starts) - 1
-        opts: list[tuple[int, int]] = []  # (gain, version index)
-        floor = None  # once many options are kept, only better ones are worth keeping
-        while True:
-            k = pick[j]
-            if n_closed and k >= i and (floor is None or gain >= floor):
-                opts.append((gain, k))
-                if len(opts) >= 4 * OPTIONS_PER_PAIR:
-                    opts.sort(key=lambda o: (-o[0], -o[1]))
-                    del opts[OPTIONS_PER_PAIR:]
-                    floor = opts[-1][0]
-            if j == last:
-                break
-            j += 1
-            for aid in leaves[j]:
-                c = open_cost.get(aid)
-                if c is None:
-                    gain += new_cost(crit, aid)
-                else:
-                    gain += c
-                    n_closed += 1
-            for aid in enters[j]:
-                c = open_cost.get(aid)
-                if c is None:
-                    gain -= new_cost(crit, aid)
-                else:
-                    gain -= c
-                    n_closed -= 1
+            aid = e.advisory_id
+            f = factor_cache.get((aid, min(max(0, e.fix_by + 1 - day), HORIZON)))
+            if f is None:
+                open_cost[aid] = open_cost_of(crit, advisories[aid], e.fix_by)
+            else:
+                open_cost[aid] = crit * advisories[aid].severity * f
+        pair_open[(dep_id, pkg)] = (i, crit, open_cost)
+        key = (pkg, i, crit, frozenset(open_cost.items()))
+        opts = class_opts.get(key)
+        if opts is None:
+            opts = p.options(i, crit, open_cost, new_base)
+            class_opts[key] = opts
         if opts:
-            opts.sort(key=lambda o: (-o[0], -o[1]))  # best gain first, then newest
-            pair_opts[(dep_id, pkg)] = opts[:OPTIONS_PER_PAIR]
+            pair_opts[(dep_id, pkg)] = opts
 
     if not pair_opts:
         return []
@@ -341,6 +399,34 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, PackageId,
             size[g] = size.get(g, 0) + 1
             if size[g] == 1:
                 used += 1
+
+    # 2c. Slots full: a wren/heron/crane pair still without an upgrade joins, at no slot cost,
+    # the chosen version that gains it most among those newer than its own that close one of
+    # its exposures (the service would otherwise add the oldest such version).
+    chosen: dict[PackageId, list[int]] = {}
+    for g, n in size.items():
+        if n > 0 and g[0][0] != "plain":
+            chosen.setdefault(g[0], []).append(g[1])
+    for pair in sorted(p for p in pair_opts if p not in owner and p[1] in chosen):
+        dep_id, pkg = pair
+        i, crit, open_cost = pair_open[pair]
+        pk = packages[pkg]
+        best = None
+        for k in chosen[pkg]:
+            if k < i:
+                continue
+            inside = pk.containing_at(k)
+            if all(aid in inside for aid in open_cost):
+                continue  # closes nothing
+            corr = sum(c - crit * new_base[aid] for aid, c in open_cost.items() if aid in inside)
+            j = bisect_right(pk.starts, k) - 1
+            gain = sum(open_cost.values()) - corr - crit * pk.cost[j]
+            if best is None or (gain, k) > best:
+                best = (gain, k)
+        if best is not None:
+            g = (pkg, best[1], "")
+            owner[pair] = g
+            size[g] += 1
 
     out = []
     for (dep_id, pkg), g in owner.items():

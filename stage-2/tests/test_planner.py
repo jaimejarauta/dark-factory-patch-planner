@@ -192,6 +192,64 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(v.text, "2.0.0")
 
 
+def brute_best(snap, day, dep_id, pkg):
+    """(gain, version) of the best allowed closing version for one pair, scored version by
+    version with the planner's own cost terms (ties: newest)."""
+    dep = snap.deployments[dep_id]
+    cur, crit = dep.packages[pkg], dep.criticality
+    opened = [e for e in snap.exposures if e.deployment_id == dep_id and e.package == pkg]
+    best = None
+    for v in snap.releases.get(pkg, ()):
+        if not v > cur or (pkg, v) in snap.yanked:
+            continue
+        gain, closes = 0, False
+        open_ids = {e.advisory_id for e in opened}
+        for e in opened:
+            a = snap.advisories[e.advisory_id]
+            if not in_ranges(v, a.ranges):
+                gain += planner._cost(crit * a.severity, a, day, e.fix_by)
+                closes = True
+        for a in snap.advisories.values():
+            if a.package == pkg and a.advisory_id not in open_ids and in_ranges(v, a.ranges):
+                gain -= planner._cost(crit * a.severity, a, day, fix_by_for(a.severity, day))
+        if closes and (best is None or (gain, v) >= best):
+            best = (gain, v)
+    return best
+
+
+class ScoringTests(unittest.TestCase):
+    def test_best_option_matches_brute_force(self):
+        rng = random.Random(4242)
+        checked = 0
+        for _ in range(150):
+            day = rng.randint(0, 60)
+            snap = random_snapshot(rng, day, n_deps=15, n_pkgs=4, n_adv=25)
+            # Slots for every pair: each plain pair takes its own best option.
+            pairs = {(e.deployment_id, e.package) for e in snap.exposures
+                     if day % 7 in snap.deployments[e.deployment_id].windows
+                     and not is_frozen(day, snap.deployments[e.deployment_id].freezes)}
+            got = {(d, p): v for d, p, v in plan(snap, day, 10000)}
+            for dep_id, pkg in sorted(pairs):
+                want = brute_best(snap, day, dep_id, pkg)
+                if want is None:
+                    self.assertNotIn((dep_id, pkg), got)
+                    continue
+                if pkg[0] == "plain":  # shared groups may move a pair off its own best
+                    self.assertEqual(got[(dep_id, pkg)], want[1], (dep_id, pkg))
+                    checked += 1
+        self.assertGreater(checked, 100)
+
+    def test_service_guard_adds_nothing(self):
+        from app import planning
+        rng = random.Random(77)
+        for _ in range(200):
+            day = rng.randint(0, 60)
+            snap = random_snapshot(rng, day)
+            for slots in (1, 2, 5, 1000):
+                out = plan(snap, day, slots)
+                self.assertEqual(sorted(planning.enforce(snap, day, slots, out)), sorted(out))
+
+
 class ExpectedExploitTests(unittest.TestCase):
     def test_multiplier_sum_matches_day_by_day(self):
         T = planner.EXPLOIT_T
@@ -322,7 +380,39 @@ def one_package_snapshot(seed=1, eco="heron", n_releases=3000, n_advisories=600,
     return Snapshot(10, deployments, {pkg: versions}, advisories, exposures, yanked)
 
 
+def short_range_snapshot(eco, spread, seed=5):
+    """Builder A's crowded shape: one package, 3,000 releases, 600 advisories of 10 short
+    ranges each (about 12,000 segments), 300 deployments on `spread` versions."""
+    rng = random.Random(seed)
+    pkg = (eco, "big")
+    fmt = {"plain": "1.{}.0", "wren": "1.{}.0", "heron": "1.{}", "crane": "1.{}-1"}[eco]
+    vs = [V(eco, fmt.format(i)) for i in range(3000)]
+    advs = {}
+    for k in range(600):
+        xs = sorted(rng.sample(range(2990), 10))
+        advs[f"A{k:03d}"] = Advisory(f"A{k:03d}", pkg,
+                                     tuple((vs[x], vs[x + rng.randrange(1, 10)]) for x in xs),
+                                     rng.randint(0, 100), rng.randint(0, 1000), 0, None)
+    deps = {f"d{i:03d}": Deployment(f"d{i:03d}", "t", rng.randint(1, 5), tuple(range(7)),
+                                    {pkg: vs[rng.randrange(spread)]})
+            for i in range(300)}
+    exps = [Exposure(d.deployment_id, a.advisory_id, pkg, rng.randrange(5), 30 + rng.randrange(5))
+            for d in deps.values() for a in advs.values() if in_ranges(d.packages[pkg], a.ranges)]
+    return Snapshot(5, deps, {pkg: vs}, advs, exps, frozenset({(pkg, vs[100]), (pkg, vs[-1])}))
+
+
 class RuntimeTests(unittest.TestCase):
+    def test_short_ranges_in_one_package(self):
+        for eco, spread in (("plain", 5), ("plain", 300), ("crane", 300), ("crane", 3000)):
+            snap = short_range_snapshot(eco, spread)
+            t0 = time.perf_counter()
+            upgrades = plan(snap, 5, 40)
+            elapsed = time.perf_counter() - t0
+            check_rules(self, snap, 5, 40, upgrades)
+            print(f"\n[planner] one package, short ranges, {eco}, {spread} running versions: "
+                  f"{len(upgrades)} upgrades, {elapsed * 1000:.0f} ms")
+            self.assertLess(elapsed, 0.4)
+
     def test_largest_volume(self):
         snap = largest_snapshot()
         for slots in (10, 1000):
