@@ -83,6 +83,19 @@ def main():
         kn[0] += 1
         return f"k{kn[0]}"
 
+    ECOS = ("plain", "wren", "heron", "crane")
+
+    def eco(p):
+        return ECOS[int(p[-3:]) % 4]
+
+    def vt(p, i):  # version text in the package's ecosystem
+        e = eco(p)
+        return {"plain": f"1.{i}.0", "wren": f"1.{i}.0", "heron": f"1.{i}",
+                "crane": f"1.{i}-1"}[e]
+
+    def vi(p, text):  # back to the index
+        return int(text.split(".")[1].split("-")[0])
+
     def v(i):
         return f"1.{i}.0"
 
@@ -90,22 +103,33 @@ def main():
     t0 = time.time()
     for day in range(DAYS):
         for p, i in sorted(rels_by_day[day]):
-            call("release", "POST", "/releases", {"package": p, "version": v(i), "day": day},
+            call("release", "POST", "/releases", {"ecosystem": eco(p), "package": p, "version": vt(p, i), "day": day},
                  "F", key())
             released[p].add(i)
         if day == 0:
             for did, pk in run.items():
                 call("scan", "POST", f"/deployments/{did}/scans",
-                     {"day": 0, "packages": [{"package": p, "version": v(i)}
+                     {"day": 0, "packages": [{"ecosystem": eco(p), "package": p,
+                                              "version": vt(p, i)}
                                              for p, i in pk.items()]}, "S", key())
         for aid, p, lo, hi in advs_by_day[day]:
             call("advisory", "POST", "/advisories",
-                 {"advisory_id": aid, "package": p,
-                  "ranges": [{"introduced": None if HEAVY else v(lo), "fixed": v(hi) if hi < RELS_PER_PKG else None}],
+                 {"advisory_id": aid, "ecosystem": eco(p), "package": p,
+                  "ranges": [{"introduced": None if HEAVY else vt(p, lo),
+                              "fixed": vt(p, hi) if hi < RELS_PER_PKG else None}],
                   "severity": rnd.randint(0, 100), "likelihood": rnd.randint(0, 1000),
                   "day": day}, "F", key())
             if rnd.random() < 0.2:
                 call("exploit", "POST", f"/advisories/{aid}/exploited", {"day": day}, "F", key())
+        if day % 10 == 5:
+            did = rnd.choice(deps)["deployment_id"]
+            call("freeze", "POST", "/freezes", {"deployment_id": did, "from": day,
+                                                 "until": day + 3, "day": day}, "O", key())
+            p = rnd.choice(pkgs)
+            i = rnd.choice(sorted(released[p]))
+            call("yank", "POST", "/yanks", {"ecosystem": eco(p), "package": p,
+                                             "version": vt(p, i), "day": day}, "F", key(),
+                 ok=(200, 409))
         if day % 30 == 15:
             did = rnd.choice(deps)["deployment_id"]
             call("change", "POST", f"/deployments/{did}/changes",
@@ -114,7 +138,7 @@ def main():
                     "O", key())["plan"]
         changed = set()
         for u in ([] if HEAVY else plan["upgrades"]):
-            run[u["deployment_id"]][u["package"]] = int(u["version"].split(".")[1])
+            run[u["deployment_id"]][u["package"]] = vi(u["package"], u["version"])
             changed.add(u["deployment_id"])
         # teams also deploy on their own now and then
         for did in rnd.sample(sorted(run), 3):
@@ -123,7 +147,8 @@ def main():
             changed.add(did)
         for did in sorted(changed):
             call("scan", "POST", f"/deployments/{did}/scans",
-                 {"day": day, "packages": [{"package": p, "version": v(i)}
+                 {"day": day, "packages": [{"ecosystem": eco(p), "package": p,
+                                           "version": vt(p, i)}
                                            for p, i in run[did].items()]}, "S", key())
         if day % 20 == 0 or day == DAYS - 1:
             futs = []

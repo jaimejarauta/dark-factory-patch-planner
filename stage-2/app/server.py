@@ -15,7 +15,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .errors import ApiError
-from .service import RawJson, Request, Service, data_dir, error_body
+from .service import RawBody, RawJson, Request, Service, data_dir, error_body
 
 MAX_BODY = 32 * 1024 * 1024            # any ordinary request
 MAX_IMPORT_BODY = 1024 * 1024 * 1024   # POST /_test/import
@@ -180,16 +180,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, body)
 
     def _send(self, status: int, body) -> None:
+        ctype = "application/json"
         if body is None:
             payload = b""
         elif isinstance(body, RawJson):
             payload = body.text.encode()
+        elif isinstance(body, RawBody):
+            payload, ctype = body.data, body.ctype
         else:
             payload = json.dumps(body, separators=(",", ":")).encode()
         reason = self.responses.get(status, ("",))[0]
         head = [f"HTTP/1.1 {status} {reason}"]
         if payload or status != 204:
-            head.append("Content-Type: application/json")
+            head.append(f"Content-Type: {ctype}")
             head.append(f"Content-Length: {len(payload)}")
         if self.close_connection:
             head.append("Connection: close")

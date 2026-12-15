@@ -22,8 +22,17 @@ from .state import State
 from .store import Store
 
 EXPORT_FORMAT = "exposure-service-export"
-EXPORT_VERSION = 1
-_EXPORT_KEY = b"exposure-stage-1/export-integrity/v1"
+EXPORT_VERSION = 2            # stage 2: packages carry their ecosystem; yanks and freezes
+STAGE1_EXPORT_VERSION = 1     # a stage-1 service's export, accepted by import
+_EXPORT_KEY = b"exposure-stage-1/export-integrity/v1"   # same key: stage-1 exports verify
+
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+DASHBOARD_FILE = os.path.join(APP_DIR, "dashboard.html")
+STATIC_DIR = os.path.join(APP_DIR, "static")
+_STATIC_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                 ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml",
+                 ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json",
+                 ".woff2": "font/woff2"}
 
 FEED, SCANNER, OPS, TEAM = "feed", "scanner", "ops", "team"
 
@@ -84,10 +93,14 @@ def canonical(body) -> str:
 _ROUTES = [
     # method, regex, handler name, allowed callers, idempotent op name
     ("GET", re.compile(r"/health"), "health", None),
+    ("GET", re.compile(r"/dashboard"), "dashboard", None),
+    ("GET", re.compile(r"/static/([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)"), "static", None),
     ("POST", re.compile(r"/_test/reset"), "reset", None),
     ("GET", re.compile(r"/_test/export"), "export", None),
     ("POST", re.compile(r"/_test/import"), "import_", None),
     ("POST", re.compile(r"/releases"), "release", {FEED}),
+    ("POST", re.compile(r"/yanks"), "yank", {FEED}),
+    ("POST", re.compile(r"/freezes"), "freeze", {TEAM, OPS}),
     ("POST", re.compile(r"/advisories"), "advisory", {FEED}),
     ("POST", re.compile(r"/advisories/([^/]+)/exploited"), "exploit", {FEED}),
     ("GET", re.compile(r"/advisories/([^/]+)"), "get_advisory", {OPS}),
@@ -103,6 +116,8 @@ _ROUTES = [
 # mutating operations: name -> (body validator, check method, apply method, takes path id)
 _OPS = {
     "release": (validate.release_body, "check_release", "apply_release", False),
+    "yank": (validate.yank_body, "check_yank", "apply_yank", False),
+    "freeze": (validate.freeze_body, "check_freeze", "apply_freeze", False),
     "advisory": (validate.advisory_body, "check_advisory", "apply_advisory", False),
     "exploit": (validate.day_body, "check_exploit", "apply_exploit", True),
     "scan": (validate.scan_body, "check_scan", "apply_scan", True),
@@ -162,7 +177,7 @@ class Service:
         with self.lock:
             self._check_path(name, args, team)
         if name in _OPS:
-            return self._mutate(name, req, args, caller)
+            return self._mutate(name, req, args, caller, team)
         return getattr(self, "h_" + name)(req, args, team)
 
     def _check_path(self, name: str, args: list, team: Optional[str]) -> None:
@@ -177,7 +192,7 @@ class Service:
 
     # ---- mutating requests -----------------------------------------------------------------
 
-    def _mutate(self, name: str, req: Request, args: list, caller: str):
+    def _mutate(self, name: str, req: Request, args: list, caller: str, team: Optional[str]):
         validator = _OPS[name][0]
         # 4. the body
         body = req.body()
@@ -199,7 +214,7 @@ class Service:
             try:
                 # 6. stale_time, 7. the state the request needs
                 st.check_day(a["day"])
-                status, out, entry = self._run(name, args, a, body)
+                status, out, entry = self._run(name, args, a, team)
             except ApiError as e:
                 status, out, entry = e.status, error_body(e), None
             text = json.dumps(out, separators=(",", ":"))
@@ -211,20 +226,22 @@ class Service:
             st.idem_put(caller, key, rec)
         return status, RawJson(text)
 
-    def _run(self, name: str, args: list, a: dict, body):
+    def _run(self, name: str, args: list, a: dict, team: Optional[str]):
         """Check and apply one mutating op; returns (status, body, journal extra)."""
         st = self.state
         _, check, apply, with_id = _OPS[name]
-        if check:
+        if name == "freeze":
+            st.check_freeze(a, team)
+        elif check:
             getattr(st, check)(*([args[0]] if with_id else []), a)
         if name == "plan":
             snap = st.snapshot(a["day"])
             ups = planning.make_plan(snap, a["day"], a["slots"])
-            upgrades = [[d, p, format_version(v)] for d, p, v in ups]
+            upgrades = [[d, p[0], p[1], format_version(v)] for d, p, v in ups]
             out = st.apply_plan({"day": a["day"], "slots": a["slots"], "upgrades": upgrades})
             return 201, out, {"upgrades": upgrades}
         out = getattr(st, apply)(*([args[0]] if with_id else []), a)
-        status = 201 if name in ("release", "advisory") else 200
+        status = 201 if name in ("release", "advisory", "freeze") else 200
         return status, out, {}
 
     def _replay(self, e: dict) -> None:
@@ -245,6 +262,26 @@ class Service:
 
     def h_health(self, req):
         return 200, {"status": "ok"}
+
+    def h_dashboard(self, req):
+        try:
+            with open(DASHBOARD_FILE, "rb") as f:
+                return 200, RawBody(f.read(), "text/html; charset=utf-8")
+        except OSError:
+            raise not_found("the dashboard page is not installed") from None
+
+    def h_static(self, req, args=None):
+        rel = unquote(req.path[len("/static/"):])
+        parts = rel.split("/")
+        if any(p in ("", ".", "..") or p.startswith(".") for p in parts):
+            raise not_found("no such file")
+        path = os.path.join(STATIC_DIR, *parts)
+        ctype = _STATIC_TYPES.get(os.path.splitext(path)[1].lower(), "application/octet-stream")
+        try:
+            with open(path, "rb") as f:
+                return 200, RawBody(f.read(), ctype)
+        except OSError:
+            raise not_found("no such file") from None
 
     def h_get_advisory(self, req, args, team):
         with self.lock:
@@ -270,6 +307,11 @@ class Service:
             if not re.fullmatch(r"[0-9]{1,4}", raw) or not 1 <= int(raw) <= 500:
                 raise invalid("limit must be an integer from 1 to 500")
             limit = int(raw)
+        eco = None
+        if "ecosystem" in q:
+            eco = q["ecosystem"][0]
+            if eco not in domain.ECOSYSTEMS:
+                raise invalid("ecosystem must be one of " + ", ".join(domain.ECOSYSTEMS))
         after = None
         if "after" in q:
             parts = q["after"][0].split("/")
@@ -282,7 +324,7 @@ class Service:
                 d = st.deployments.get(dep)
                 if d is None or (team is not None and d.team_id != team):
                     raise not_found(f"deployment {dep} not found")
-            return 200, st.list_exposures(team, dep, limit, after)
+            return 200, st.list_exposures(team, dep, limit, after, eco)
 
     # ---- test endpoints --------------------------------------------------------------------
 
@@ -297,20 +339,28 @@ class Service:
     def h_export(self, req):
         with self.lock:
             doc = self.state.to_doc()
-        return 200, {"format": EXPORT_FORMAT, "version": EXPORT_VERSION, "state": doc,
-                     "mac": _mac(doc)}
+        # one serialization: the state's canonical text is both the document's state and
+        # what the integrity code covers (an import re-serializes it the same way)
+        text = canonical(doc)
+        mac = hmac.new(_EXPORT_KEY, text.encode(), hashlib.sha256).hexdigest()
+        return 200, RawJson(f'{{"format":"{EXPORT_FORMAT}","version":{EXPORT_VERSION},'
+                            f'"mac":"{mac}","state":{text}}}')
 
     def h_import_(self, req):
         body = req.body()
         try:
             if not isinstance(body, dict) or set(body) != {"format", "version", "state", "mac"}:
                 raise ValueError("not an export")
-            if body["format"] != EXPORT_FORMAT or body["version"] != EXPORT_VERSION:
+            if body["format"] != EXPORT_FORMAT or type(body["version"]) is not int or \
+                    body["version"] not in (EXPORT_VERSION, STAGE1_EXPORT_VERSION):
                 raise ValueError("not an export of this service")
             if not isinstance(body["mac"], str) or not hmac.compare_digest(
                     body["mac"], _mac(body["state"])):
                 raise ValueError("export does not match its integrity code")
-            new = State.from_doc(body["state"])
+            if body["version"] == STAGE1_EXPORT_VERSION:
+                new = State.from_doc_v1(body["state"])
+            else:
+                new = State.from_doc(body["state"])
         except ApiError:
             raise
         except Exception:
@@ -319,6 +369,14 @@ class Service:
             self.store.write_base(new.to_doc())
             self.state = new
         return 204, None
+
+
+class RawBody:
+    """A response body that is not JSON (the dashboard page and its files)."""
+
+    def __init__(self, data: bytes, ctype: str):
+        self.data = data
+        self.ctype = ctype
 
 
 class RawJson:

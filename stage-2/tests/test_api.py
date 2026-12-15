@@ -1,4 +1,4 @@
-"""HTTP behaviour of the service, against the stage 1 spec. Run from stage-1/:
+"""HTTP behaviour of the service, against the stage 1 spec (records as stage 2 shows them). Run from stage-1/:
 
     python3.12 -m unittest tests.test_api -v
 """
@@ -127,7 +127,8 @@ class TestReleasesAdvisories(Base):
     def test_release(self):
         st, b = self.rel("libz", "1.2.0", day=0)
         self.assertEqual(st, 201)
-        self.assertEqual(b, {"release": {"package": "libz", "version": "1.2.0", "day": 0}})
+        self.assertEqual(b, {"release": {"ecosystem": "plain", "package": "libz", "version": "1.2.0",
+                                          "day": 0}})
         self.err(self.rel("libz", "1.2.0", day=1), 409, "already_released")
 
     def test_versions(self):
@@ -159,7 +160,7 @@ class TestReleasesAdvisories(Base):
         st, b = self.adv("A1", "libz", [{"introduced": "1.0.0", "fixed": "1.2.0"}], 75, 120, 3)
         self.assertEqual(st, 201)
         self.assertEqual(b, {"advisory": {
-            "advisory_id": "A1", "package": "libz",
+            "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
             "ranges": [{"introduced": "1.0.0", "fixed": "1.2.0"}],
             "severity": 75, "likelihood": 120, "published_day": 3, "exploited_day": None}})
         self.err(self.adv("A1", "libz", [{"introduced": None, "fixed": None}], day=3), 409,
@@ -206,8 +207,8 @@ class TestScansExposures(Base):
         st, b = self.scan("d1", [("ssl", "3.0.0"), ("libz", "1.0.0")], 4)
         self.assertEqual(st, 200)
         self.assertEqual(b["deployment"]["packages"],
-                         [{"package": "libz", "version": "1.0.0"},
-                          {"package": "ssl", "version": "3.0.0"}])
+                         [{"ecosystem": "plain", "package": "libz", "version": "1.0.0"},
+                          {"ecosystem": "plain", "package": "ssl", "version": "3.0.0"}])
         self.assertEqual(b["deployment"]["last_scan_day"], 4)
         self.err(self.c.get("/deployments/d1", T2), 404, "not_found")
         self.err(self.c.get("/deployments/zz", OPS), 404, "not_found")
@@ -227,7 +228,8 @@ class TestScansExposures(Base):
         ex = self.exposures()["exposures"]
         self.assertEqual([(e["advisory_id"], e["opened_day"], e["fix_by"]) for e in ex],
                          [("A0", 5, 12), ("A1", 4, 34)])
-        self.assertEqual(ex[1], {"deployment_id": "d1", "advisory_id": "A1", "package": "libz",
+        self.assertEqual(ex[1], {"deployment_id": "d1", "advisory_id": "A1",
+                                 "ecosystem": "plain", "package": "libz",
                                  "version": "1.0.0", "opened_day": 4, "fix_by": 34,
                                  "exploited": False, "overdue": False})
         # move inside A1's range: A0 closes, A1 stays open with the same fix_by
@@ -434,7 +436,7 @@ class TestTokensPlansRetries(Base):
         self.assertEqual(b["plan"]["upgrades"], [])
         # a plan changes nothing a deployment runs
         self.assertEqual(self.c.get("/deployments/d1", OPS)[1]["deployment"]["packages"],
-                         [{"package": "libz", "version": "1.0.0"}])
+                         [{"ecosystem": "plain", "package": "libz", "version": "1.0.0"}])
         self.err(self.c.post("/plans", {"day": 10, "slots": 1001}, OPS, "p6"), 422,
                  "validation_failed")
         self.assertEqual(self.c.post("/plans", {"day": 7, "slots": 12}, OPS, "p1"), (201, {
@@ -605,7 +607,7 @@ class TestDurability(unittest.TestCase):
                 # foreign or tampered documents are refused and change nothing
                 tampered = json.loads(json.dumps(export1))
                 tampered["state"]["max_day"] = 99
-                for doc in ({}, {"teams": []}, tampered, dict(export1, version=2), [1]):
+                for doc in ({}, {"teams": []}, tampered, dict(export1, version=3), [1]):
                     st, b = c2.post("/_test/import", doc)
                     self.assertEqual(st, 422, b)
                 self.assertEqual(c2.get("/summary", OPS), before["/summary"])

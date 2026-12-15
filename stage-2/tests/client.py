@@ -27,7 +27,8 @@ def free_port() -> int:
 class ServiceProcess:
     """The service as a child process. BASE_URL=http://host:port skips the process."""
 
-    def __init__(self, env=None, data_dir=None):
+    def __init__(self, env=None, data_dir=None, root=ROOT):
+        self.root = root
         self.port = free_port()
         self.data_dir = data_dir or tempfile.mkdtemp(prefix="exposure-test-")
         self.env = dict(os.environ, PORT=str(self.port), DATA_DIR=self.data_dir, **(env or {}))
@@ -35,7 +36,7 @@ class ServiceProcess:
 
     def start(self):
         self.log = open(self.data_dir.rstrip("/") + ".log", "ab")
-        self.proc = subprocess.Popen([sys.executable, "-m", "app.server"], cwd=ROOT,
+        self.proc = subprocess.Popen([sys.executable, "-m", "app.server"], cwd=self.root,
                                      env=self.env, stderr=self.log)
         deadline = time.time() + 60
         while time.time() < deadline:

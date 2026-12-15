@@ -1,13 +1,15 @@
-"""Strict checks of request bodies (spec sections 3-10).
+"""Strict checks of request bodies (stage 1 sections 3-10, stage 2 ecosystems, yanks, freezes).
 
 Every function takes the parsed JSON value and returns plain Python values, or raises a
 422 validation_failed ApiError. A field that is not named for a body or an object inside it
-is refused.
+is refused. A package is returned as a PackageId: (ecosystem, name).
 """
 from __future__ import annotations
 
 from . import domain
 from .errors import invalid
+
+DEFAULT_ECOSYSTEM = "plain"
 
 
 def is_int(x) -> bool:
@@ -44,17 +46,29 @@ def an_id(x, where: str) -> str:
     return x
 
 
-def package(x, where: str = "package") -> str:
-    if not domain.is_package_name(x):
-        raise invalid(f"{where} must be a package name")
+def ecosystem(x, where: str = "ecosystem") -> str:
+    if not isinstance(x, str) or x not in domain.ECOSYSTEMS:
+        raise invalid(f"{where} must be one of {', '.join(domain.ECOSYSTEMS)}")
     return x
 
 
-def version(x, where: str = "version") -> domain.Version:
+def package(o: dict, where: str = "") -> tuple:
+    """The PackageId named by an object's optional `ecosystem` and its `package`."""
+    eco = ecosystem(o["ecosystem"], f"{where}ecosystem") if "ecosystem" in o \
+        else DEFAULT_ECOSYSTEM
+    name = o["package"]
+    if not domain.is_package_name(name):
+        raise invalid(f"{where}package must be a package name")
+    return (eco, name)
+
+
+def version(eco: str, x, where: str = "version"):
+    if not isinstance(x, str) or len(x) > 64:
+        raise invalid(f"{where} must be a {eco} version of at most 64 characters")
     try:
-        return domain.parse_version(x)
+        return domain.parse_version(eco, x)
     except ValueError:
-        raise invalid(f"{where} must be a version MAJOR.MINOR.PATCH") from None
+        raise invalid(f"{where} must be a {eco} version") from None
 
 
 def token(x, where: str) -> str:
@@ -79,10 +93,11 @@ def windows(x, where: str = "windows") -> tuple:
     return tuple(x)
 
 
-def a_range(x, where: str) -> domain.Range:
+def a_range(eco: str, x, where: str):
     obj(x, where, ("introduced", "fixed"))
-    intro = None if x["introduced"] is None else version(x["introduced"], f"{where}.introduced")
-    fixed = None if x["fixed"] is None else version(x["fixed"], f"{where}.fixed")
+    intro = None if x["introduced"] is None else version(eco, x["introduced"],
+                                                          f"{where}.introduced")
+    fixed = None if x["fixed"] is None else version(eco, x["fixed"], f"{where}.fixed")
     if intro is not None and fixed is not None and not intro < fixed:
         raise invalid(f"{where}: introduced must be older than fixed")
     return (intro, fixed)
@@ -131,20 +146,27 @@ def reset_body(b) -> dict:
 
 
 def release_body(b) -> dict:
-    obj(b, "body", ("package", "version", "day"))
-    return {"package": package(b["package"]), "version": version(b["version"]),
-            "day": day(b["day"])}
+    obj(b, "body", ("package", "version", "day"), ("ecosystem",))
+    pkg = package(b)
+    return {"package": pkg, "version": version(pkg[0], b["version"]), "day": day(b["day"])}
+
+
+def yank_body(b) -> dict:
+    return release_body(b)
 
 
 def advisory_body(b) -> dict:
-    obj(b, "body", ("advisory_id", "package", "ranges", "severity", "likelihood", "day"))
+    obj(b, "body", ("advisory_id", "package", "ranges", "severity", "likelihood", "day"),
+        ("ecosystem",))
+    aid = an_id(b["advisory_id"], "advisory_id")
+    pkg = package(b)
     rs = b["ranges"]
     if not isinstance(rs, list) or not 1 <= len(rs) <= 10:
         raise invalid("ranges must hold 1 to 10 ranges")
     return {
-        "advisory_id": an_id(b["advisory_id"], "advisory_id"),
-        "package": package(b["package"]),
-        "ranges": tuple(a_range(r, f"ranges[{i}]") for i, r in enumerate(rs)),
+        "advisory_id": aid,
+        "package": pkg,
+        "ranges": tuple(a_range(pkg[0], r, f"ranges[{i}]") for i, r in enumerate(rs)),
         "severity": int_in(b["severity"], "severity", 0, 100),
         "likelihood": int_in(b["likelihood"], "likelihood", 0, 1000),
         "day": day(b["day"]),
@@ -163,12 +185,13 @@ def scan_body(b) -> dict:
         raise invalid("packages must be a list")
     out = {}
     for i, p in enumerate(ps):
-        obj(p, f"packages[{i}]", ("package", "version"))
-        name = package(p["package"], f"packages[{i}].package")
-        v = version(p["version"], f"packages[{i}].version")
-        if name in out:
-            raise invalid(f"package {name} listed twice")
-        out[name] = v
+        w = f"packages[{i}]"
+        obj(p, w, ("package", "version"), ("ecosystem",))
+        pkg = package(p, w + ".")
+        v = version(pkg[0], p["version"], f"{w}.version")
+        if pkg in out:
+            raise invalid(f"package {pkg[0]} {pkg[1]} listed twice")
+        out[pkg] = v
     return {"day": day(b["day"]), "packages": out}
 
 
@@ -183,6 +206,15 @@ def change_body(b) -> dict:
     }
 
 
+def freeze_body(b) -> dict:
+    obj(b, "body", ("deployment_id", "from", "until", "day"))
+    d = day(b["day"])
+    frm = int_in(b["from"], "from", d)
+    until = int_in(b["until"], "until", frm)
+    return {"deployment_id": an_id(b["deployment_id"], "deployment_id"), "from": frm,
+            "until": until, "day": d}
+
+
 def token_body(b) -> dict:
     if not isinstance(b, dict):
         raise invalid("body must be an object")
@@ -191,7 +223,7 @@ def token_body(b) -> dict:
         raise invalid("name exactly one of role and team_id")
     if has_role:
         obj(b, "body", ("role", "token", "day"))
-        if b["role"] not in ("feed", "scanner") or not isinstance(b["role"], str):
+        if not isinstance(b["role"], str) or b["role"] not in ("feed", "scanner"):
             raise invalid("role must be feed or scanner")
         target = ("role", b["role"])
     else:
