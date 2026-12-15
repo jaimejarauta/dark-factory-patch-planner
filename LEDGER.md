@@ -223,3 +223,19 @@ A near-tie. B is lower on 8 of 12 quarters, A on 1 (2901756, by 7,924), and 3 ar
 - **63aad65 scored in-process with the service guard applied, as served:** mean 60.7 on 10 fresh default quarters, the same as the previous revision (2a9d1fe, as served at c1b6bb5). Largest 70.2 / 66.6. Losses identical on all 12 quarters. Worst plan 26 ms. No veto.
 - **Correction:** the evaluator's earlier stage 2 in-process rig scored the planner alone, without `app/planning.enforce`, which the service runs on every plan. The guard adds free joins over HTTP. The evaluator now applies the guard in-process too, and it reproduces the HTTP loss exactly. The earlier claim that the 0ab16df HTTP losses matched planner-only 2a9d1fe exactly was wrong: they differ by at most 7,924 per quarter. Published scores are unchanged at one decimal.
 - **Bake-off, as served:** PLANNER=a and PLANNER=b give the same loss on 10 of 12 quarters. Decision stays B, since A is being removed and A's speed path is now in B. For information only: B without any joins after the slots are full had lower total loss on 8 of 12 quarters, about 0.01%, not worth a change.
+
+### Stage 2 Verifier verdict (S2-06, room msg e98b5d08)
+
+**ACCEPTED: e349a4a, and therefore 731556a** (731556a only changes `stage-2/tests/dashboard_check.py`; the Dockerfile copies only `app/`). Verifier's acceptance record: `67ec14a`, at `verification/stage-2/accept-e349a4a.md`, with screenshots. `stage-1/` is unchanged since 4a3a16d.
+
+Checks, in a clean container at 2 vCPU / 3 GiB:
+- Own suite: 1,731 PASS, 0 FAIL; the 4 WARN readings already known from stage 1.
+- Stage-1 upgrade: an import of a real 4a3a16d export works; earlier answers repeat byte for byte.
+- Full-volume quarter in four ecosystems: matches the Verifier's oracle every 30 days; worst plan 68 ms; loss 0.979 of the stage 2 starting policy.
+- Concentrated shapes: rules hold; worst plan 540 ms, reads during it 410 ms, both under 1 s.
+- Dashboard: 202 browser checks pass at desktop and narrow widths.
+- Restart storms: 14,911 acknowledged answers kept through a graceful restart and 21,784 through a SIGKILL; 0 lost, 0 5xx.
+- Startup: PORT=9000 works, and an offline start works.
+- Shipped stage 2 suite, isolated: pass.
+
+Risk, not blocking: the first plan on a concentrated shape still takes about 0.5 s over HTTP, although builder-b measures about 50 ms for the planner alone. The time is spent outside the planner (probably the guard, or applying a 300-upgrade plan), leaving about 2x margin under the 1 s limit.
