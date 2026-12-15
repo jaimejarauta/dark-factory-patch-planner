@@ -163,9 +163,9 @@ class _Package:
 
     def options(self, i: int, crit: int, open_cost: dict[str, int],
                 new_base: dict[str, int]) -> list[tuple[int, int]]:
-        """Up to OPTIONS_PER_PAIR (gain, version index) for a pair running a version just
-        below versions[i]: the best release of each stretch of segments between the pair's own
-        advisory range ends, best gain first (ties: newest)."""
+        """The best OPTIONS_PER_PAIR (gain, version index) for a pair running a version just
+        below versions[i], over every segment with a closing release to pick, best gain first
+        (ties: newest)."""
         starts, pick, cost = self.starts, self.pick, self.cost
         n_seg = len(starts)
         j0 = bisect_right(starts, i) - 1
@@ -190,10 +190,11 @@ class _Package:
                     ev[0] -= d
                     ev[1] -= 1
         n_open = len(open_cost)
-        found: list[tuple[int, int]] = []
+        # Best entry of each stretch: (gain, version index, lo, hi, C - corr).
+        found: list[tuple[int, int, int, int, int]] = []
         # Segment j0 holds the running version's successors; only releases >= i count.
         if inside < n_open and pick[j0] >= i:
-            found.append((C - corr - crit * cost[j0], pick[j0]))
+            found.append((C - corr - crit * cost[j0], pick[j0], j0, j0 + 1, C - corr))
         cuts = sorted(j for j in events if j > j0)
         lo = j0 + 1
         for hi in cuts + [n_seg]:
@@ -202,13 +203,24 @@ class _Package:
                 m = min(part)
                 if m != _NONE:
                     j = hi - 1 - part[::-1].index(m)  # newest segment with that cost
-                    found.append((C - corr - crit * m, pick[j]))
+                    found.append((C - corr - crit * m, pick[j], lo, hi, C - corr))
             if hi < n_seg:
                 corr += events[hi][0]
                 inside += events[hi][1]
             lo = hi
+        # The best OPTIONS_PER_PAIR segments overall all lie in the stretches whose best
+        # entries rank in the top OPTIONS_PER_PAIR, so only those stretches are opened up.
         found.sort(reverse=True)  # best gain first, then newest
-        return found[:OPTIONS_PER_PAIR]
+        out: list[tuple[int, int]] = []
+        for _, _, lo, hi, base in found[:OPTIONS_PER_PAIR]:
+            for j in range(lo, hi):
+                if cost[j] != _NONE and pick[j] >= i:
+                    out.append((base - crit * cost[j], pick[j]))
+            if len(out) > 4 * OPTIONS_PER_PAIR:
+                out.sort(reverse=True)
+                del out[OPTIONS_PER_PAIR:]
+        out.sort(reverse=True)
+        return out[:OPTIONS_PER_PAIR]
 
     def containing_at(self, i: int) -> frozenset:
         """Ids of the advisories whose ranges contain versions[i]."""
