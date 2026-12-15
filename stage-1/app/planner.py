@@ -112,6 +112,8 @@ class _Package:
             self.starts.append(b)
             self.enters.append(sorted(aid for aid, w in was_in.items() if not w and count[aid] > 0))
             self.leaves.append(sorted(aid for aid, w in was_in.items() if w and count[aid] <= 0))
+        # newest[j]: the newest version of segment j (all its versions score the same).
+        self.newest = [versions[e - 1] for e in self.starts[1:] + [n]]
         self._containing: dict[int, frozenset] = {}
 
     def containing_at(self, i: int) -> frozenset:
@@ -157,6 +159,18 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
             new_cost_cache[(crit, aid)] = got
         return got
 
+    # An open exposure's cost is criticality x severity x a factor that depends only on the
+    # advisory and how many horizon days fall after its fix-by day.
+    factor_cache: dict[tuple[str, int], int] = {}
+
+    def open_cost_of(crit: int, a: Advisory, fix_by: int) -> int:
+        overdue_from = min(max(0, fix_by + 1 - day), HORIZON)
+        f = factor_cache.get((a.advisory_id, overdue_from))
+        if f is None:
+            f = _cost(1, a, day, fix_by)
+            factor_cache[(a.advisory_id, overdue_from)] = f
+        return crit * a.severity * f
+
     scored = []  # (-gain, deployment_id, package, version)
     for (dep_id, pkg), exps in open_by_pair.items():
         dep = deployments[dep_id]
@@ -174,7 +188,7 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
         open_cost = {}
         for e in exps:
             a = advisories[e.advisory_id]
-            open_cost[e.advisory_id] = _cost(crit * a.severity, a, day, e.fix_by)
+            open_cost[e.advisory_id] = open_cost_of(crit, a, e.fix_by)
 
         # Gain and number of closed exposures at versions[i].
         inside = p.containing_at(i)
@@ -188,24 +202,24 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
                 gain -= new_cost(crit, aid)
 
         # Walk the segments from the one holding index i; score each at its newest version.
-        starts = p.starts
-        j = bisect_right(starts, i) - 1
+        newest, leaves, enters = p.newest, p.leaves, p.enters
+        j = bisect_right(p.starts, i) - 1
+        last = len(newest) - 1
         best_gain, best_version = 0, None
         while True:
-            end = starts[j + 1] if j + 1 < len(starts) else len(versions)
             if n_closed and (best_version is None or gain >= best_gain):  # ties: newest
-                best_gain, best_version = gain, versions[end - 1]
-            j += 1
-            if j >= len(starts):
+                best_gain, best_version = gain, newest[j]
+            if j == last:
                 break
-            for aid in p.leaves[j]:
+            j += 1
+            for aid in leaves[j]:
                 c = open_cost.get(aid)
                 if c is None:
                     gain += new_cost(crit, aid)
                 else:
                     gain += c
                     n_closed += 1
-            for aid in p.enters[j]:
+            for aid in enters[j]:
                 c = open_cost.get(aid)
                 if c is None:
                     gain -= new_cost(crit, aid)
