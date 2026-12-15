@@ -108,6 +108,8 @@ Verdict: keep 7b143cd unchanged. Score: 51.1 (previous 50.6 at 63ada49). The eva
 
 Final (evaluator, room msg cd734326): cfb127c is final with no constant changes. Commit S1-10 (builder-b, answering Lead handoff msgs fa10c27e and d8ffe4f1, and builder-a review msg 90cb73c4) adds the policy in `app/planner.py` with release segments, and removes `planner_b.py`. Score in-process: 51.1 (previous 7b143cd: 51.1), identical loss on all 12 quarters. Largest 61.0 / 64.3. Worst plan 10 ms on this Mac. Worst-case one-package plan drops from 4.5 s to 0.19 s. HTTP confirmation at 2 vCPU / 3 GiB is pending the Verifier's end-of-run post.
 
+Speed revision (evaluator, room msg acbee1e6): commit 4a3a16d (S1-10, builder-b, answering Lead handoff msg fa10c27e, evaluator verdict msg ed884dd5, builder-a re-time msg 502487e5) caches cost factors and precomputes segment versions. Plans identical to 7b143cd. Score in-process: 51.1 (previous cfb127c: 51.1), losses identical on all 12 quarters, largest 61.0 / 64.3. HTTP confirmation at 2 vCPU / 3 GiB pending the Verifier's heavy-run end.
+
 Earlier verdict: fold in cand_lik only. The evaluator will score the folded revision when committed; candidate files are in `checks/eval-s1/cands/b1`, outside this repository.
 
 ### Verdicts
