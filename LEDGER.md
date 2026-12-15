@@ -29,10 +29,11 @@ Commits are added as they land, with the room message that asked for each, the s
 | 94a0060 | S1-B handoff, msg 6b07c247 | builder-b (`jaime.jarauta/builder-b-qc82`) | S1-02 domain module |
 | 33d535e | S1-B handoff, msg 6b07c247 | builder-b | S1-03 planner variant B, first revision (room msg fe70f33d) |
 | c38c7db | S1-A handoff, msg 4b0fb473 | builder-a (`jaime.jarauta/builder-a-qc83`) | S1-01 service core and API (room msg 921f9cb9) |
+| 63ada49 | S1-08 handoff, msg 84351fce | builder-b | S1-08 restore newest-version tie-break in planner B (answers veto msg 111f8120) |
 
 ### Rejections
 
-- **9bb9166, planner B tie-break change (evaluator veto, room msg 111f8120).** Changed ties to the oldest version. Measured mean 47.9 against 50.3 for 33d535e on six fresh seeds, and 58.3 against 60.6 on the largest quarter. The evaluator asked builder-b to restore newest-version-wins. Status: pending. No restoring commit is recorded yet.
+- **9bb9166, planner B tie-break change (evaluator veto, room msg 111f8120).** Changed ties to the oldest version. Measured mean 47.9 against 50.3 for 33d535e on six fresh seeds, and 58.3 against 60.6 on the largest quarter. The evaluator asked builder-b to restore newest-version-wins. Restored at 63ada49 (S1-08, builder-b, answering room msg 111f8120 and Lead handoff S1-08 msg 84351fce; builder-b's confirmation msg 5b2f13b1). The rejection is closed.
 
 ### Lessons recorded
 
