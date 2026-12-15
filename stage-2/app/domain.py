@@ -1,33 +1,196 @@
-"""Domain values and rules of the Exposure service (stage 1 spec, sections 3, 9 and 11).
+"""Domain values and rules of the Exposure service (stage 1 spec sections 3, 9 and 11, and the
+stage 2 spec: ecosystems, versions, yanks and freezes).
 
 Plain data only: no I/O and no state. Both the state layer and the planner use it.
 """
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import total_ordering
 from typing import Mapping, Optional, Sequence
 
-Version = tuple[int, int, int]
+ECOSYSTEMS = ("plain", "wren", "heron", "crane")
+
+# A package is its ecosystem and its name together: ("heron", "libz").
+PackageId = tuple[str, str]
+
+MAX_VERSION_TEXT = 64
+
+_NUM = r"(?:0|[1-9][0-9]{0,8})"  # a "number": at most 9 digits, no leading zero
+
+_PLAIN_RE = re.compile(rf"({_NUM})\.({_NUM})\.({_NUM})")
+
+_WREN_IDENT = r"[0-9A-Za-z-]+"
+_WREN_RE = re.compile(
+    rf"({_NUM})\.({_NUM})\.({_NUM})"
+    rf"(?:-({_WREN_IDENT}(?:\.{_WREN_IDENT})*))?"
+    rf"(?:\+({_WREN_IDENT}(?:\.{_WREN_IDENT})*))?")
+_DIGITS_RE = re.compile(r"[0-9]+")
+_NUM_RE = re.compile(_NUM)
+
+_HERON_RE = re.compile(
+    rf"(?:({_NUM})!)?({_NUM}(?:\.{_NUM}){{0,4}})"
+    rf"(?:(a|b|rc)({_NUM})|\.(post|dev)({_NUM}))?")
+_HERON_SUFFIX_RANK = {"dev": 0, "a": 1, "b": 2, "rc": 3, None: 4, "post": 5}
+
+_CRANE_CHARS = r"[0-9A-Za-z.+~]"
+_CRANE_RE = re.compile(rf"(?:({_NUM}):)?([0-9]{_CRANE_CHARS}*)(?:-({_CRANE_CHARS}+))?")
+_CRANE_RUN_RE = re.compile(r"([^0-9]*)([0-9]*)")
+_CRANE_MAX_PAIRS = 40  # a part of at most 64 characters has at most 33 (non-digit, digit) pairs
+_CRANE_END = 1           # the end of a non-digit run
+_CRANE_NEUTRAL = ((_CRANE_END,), 0)  # an empty non-digit run, then an empty digit run
+
+
+@total_ordering
+class Version:
+    """A version of one ecosystem. Equality, order and hash use the ecosystem's order only,
+    so two texts of "the same version" (e.g. heron "2.0" and "2.0.0") are equal.
+    `text` keeps the version as it was written."""
+
+    __slots__ = ("ecosystem", "text", "key")
+
+    def __init__(self, ecosystem: str, text: str, key: tuple):
+        object.__setattr__(self, "ecosystem", ecosystem)
+        object.__setattr__(self, "text", text)
+        object.__setattr__(self, "key", key)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("Version is immutable")
+
+    def __eq__(self, other):
+        if not isinstance(other, Version):
+            return NotImplemented
+        return self.ecosystem == other.ecosystem and self.key == other.key
+
+    def __lt__(self, other):
+        if not isinstance(other, Version):
+            return NotImplemented
+        if self.ecosystem != other.ecosystem:
+            return self.ecosystem < other.ecosystem
+        return self.key < other.key
+
+    def __hash__(self):
+        return hash((self.ecosystem, self.key))
+
+    def __repr__(self):
+        return f"Version({self.ecosystem!r}, {self.text!r})"
+
+    def __reduce__(self):
+        return (parse_version, (self.ecosystem, self.text))
+
+
 Range = tuple[Optional[Version], Optional[Version]]  # (introduced, fixed)
 
-_VERSION_RE = re.compile(r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})")
-_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
-_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 
-
-def parse_version(text) -> Version:
-    """Parse MAJOR.MINOR.PATCH (spec section 3). Raise ValueError for anything else."""
-    if not isinstance(text, str):
-        raise ValueError("version must be a string")
-    m = _VERSION_RE.fullmatch(text)
+def _parse_plain(text: str) -> tuple:
+    m = _PLAIN_RE.fullmatch(text)
     if m is None:
-        raise ValueError(f"not a version: {text!r}")
+        raise ValueError(f"not a plain version: {text!r}")
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
 
+def _parse_wren(text: str) -> tuple:
+    m = _WREN_RE.fullmatch(text)
+    if m is None:
+        raise ValueError(f"not a wren version: {text!r}")
+    core = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    pre = m.group(4)
+    if pre is None:
+        return core + ((1,),)  # no pre-release: newer than any pre-release
+    idents = []
+    for ident in pre.split("."):
+        if _DIGITS_RE.fullmatch(ident):
+            if not _NUM_RE.fullmatch(ident):
+                raise ValueError(f"numeric pre-release identifier is not a number: {text!r}")
+            idents.append((1, int(ident)))  # numeric: newer than alphanumeric
+        else:
+            idents.append((0, ident))
+    # A shorter pre-release that is a prefix of a longer one is older: tuple order does that.
+    return core + ((0, tuple(idents)),)
+
+
+def _parse_heron(text: str) -> tuple:
+    m = _HERON_RE.fullmatch(text)
+    if m is None:
+        raise ValueError(f"not a heron version: {text!r}")
+    epoch = int(m.group(1)) if m.group(1) is not None else 0
+    release = [int(x) for x in m.group(2).split(".")]
+    release += [0] * (5 - len(release))  # the shorter release is taken as followed by zeros
+    if m.group(3) is not None:
+        kind, num = m.group(3), int(m.group(4))
+    elif m.group(5) is not None:
+        kind, num = m.group(5), int(m.group(6))
+    else:
+        kind, num = None, 0
+    return (epoch, tuple(release), _HERON_SUFFIX_RANK[kind], num)
+
+
+def _crane_char(c: str) -> int:
+    # '~' < end of run < letters (as strings) < '.' < '+'
+    if c == "~":
+        return 0
+    if c == ".":
+        return 300
+    if c == "+":
+        return 301
+    return 2 + ord(c)  # letters
+
+
+def _crane_part(part: str) -> tuple:
+    pairs = []
+    pos = 0
+    while pos < len(part):
+        m = _CRANE_RUN_RE.match(part, pos)
+        letters, digits = m.group(1), m.group(2)
+        if len(digits) > 9:
+            raise ValueError("a run of digits is longer than 9")
+        pairs.append((tuple(_crane_char(c) for c in letters) + (_CRANE_END,),
+                      int(digits) if digits else 0))
+        pos = m.end()
+    # Missing runs compare as empty: pad to a fixed length so tuple order and hash agree.
+    pairs += [_CRANE_NEUTRAL] * (_CRANE_MAX_PAIRS - len(pairs))
+    return tuple(pairs)
+
+
+def _parse_crane(text: str) -> tuple:
+    m = _CRANE_RE.fullmatch(text)
+    if m is None:
+        raise ValueError(f"not a crane version: {text!r}")
+    epoch = int(m.group(1)) if m.group(1) is not None else 0
+    upstream = m.group(2)
+    revision = m.group(3) if m.group(3) is not None else "0"
+    return (epoch, _crane_part(upstream), _crane_part(revision))
+
+
+_PARSERS = {"plain": _parse_plain, "wren": _parse_wren, "heron": _parse_heron,
+            "crane": _parse_crane}
+
+
+def parse_version(ecosystem, text=None) -> Version:
+    """Parse `text` as a version of `ecosystem`. Raise ValueError if it is not one, or is
+    longer than 64 characters. parse_version(text) with one argument means `plain`."""
+    if text is None:
+        ecosystem, text = "plain", ecosystem
+    if not isinstance(text, str):
+        raise ValueError("version must be a string")
+    if ecosystem not in _PARSERS:
+        raise ValueError(f"unknown ecosystem: {ecosystem!r}")
+    if len(text) > MAX_VERSION_TEXT:
+        raise ValueError("version is longer than 64 characters")
+    return Version(ecosystem, text, _PARSERS[ecosystem](text))
+
+
 def format_version(v: Version) -> str:
-    return f"{v[0]}.{v[1]}.{v[2]}"
+    return v.text
+
+
+def is_ecosystem(text) -> bool:
+    return isinstance(text, str) and text in ECOSYSTEMS
+
+
+_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 
 
 def is_package_name(text) -> bool:
@@ -44,7 +207,7 @@ def in_range(v: Version, r: Range) -> bool:
 
 
 def in_ranges(v: Version, ranges: Sequence[Range]) -> bool:
-    """True when v is inside at least one range (spec section 3, rule 2)."""
+    """True when v is inside at least one range (stage 1 spec section 3, rule 2)."""
     for r in ranges:
         if in_range(v, r):
             return True
@@ -55,8 +218,16 @@ def in_windows(day: int, windows: Sequence[int]) -> bool:
     return day % 7 in windows
 
 
+def is_frozen(day: int, freezes: Sequence[tuple[int, int]]) -> bool:
+    """True when `day` lies in some freeze (from_day .. until_day, both included)."""
+    for start, until in freezes:
+        if start <= day <= until:
+            return True
+    return False
+
+
 def fix_by_for(severity: int, opened_day: int) -> int:
-    """Fix-by day of an exposure opened on opened_day (spec section 9)."""
+    """Fix-by day of an exposure opened on opened_day (stage 1 spec section 9)."""
     if severity >= 90:
         return opened_day + 7
     if severity >= 70:
@@ -69,7 +240,7 @@ def fix_by_for(severity: int, opened_day: int) -> int:
 @dataclass(frozen=True)
 class Advisory:
     advisory_id: str
-    package: str
+    package: PackageId
     ranges: tuple[Range, ...]
     severity: int
     likelihood: int
@@ -83,14 +254,15 @@ class Deployment:
     team_id: str
     criticality: int
     windows: tuple[int, ...]
-    packages: Mapping[str, Version]
+    packages: Mapping[PackageId, Version]
+    freezes: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
 class Exposure:
     deployment_id: str
     advisory_id: str
-    package: str
+    package: PackageId
     opened_day: int
     fix_by: int
 
@@ -99,18 +271,19 @@ class Exposure:
 class Snapshot:
     """What the planner sees. `day` is the highest accepted day, including the plan request.
 
-    releases: package -> released versions, sorted oldest first.
-    exposures: the open exposures.
+    releases: package -> released versions, sorted oldest first, each with its text as
+    released. exposures: the open exposures. yanked: (package, version) of yanked releases.
     """
     day: int
     deployments: Mapping[str, Deployment]
-    releases: Mapping[str, list[Version]]
+    releases: Mapping[PackageId, list[Version]]
     advisories: Mapping[str, Advisory]
     exposures: Sequence[Exposure]
+    yanked: frozenset = field(default_factory=frozenset)
 
 
 def weight(exposure: Exposure, advisory: Advisory, criticality: int, day: int) -> int:
-    """Weight of an open exposure on `day` (spec section 11)."""
+    """Weight of an open exposure on `day` (stage 1 spec section 11)."""
     w = criticality * advisory.severity
     if advisory.exploited_day is not None and advisory.exploited_day <= day:
         w *= 10
