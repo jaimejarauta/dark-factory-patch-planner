@@ -280,6 +280,92 @@ class Snapshot:
     advisories: Mapping[str, Advisory]
     exposures: Sequence[Exposure]
     yanked: frozenset = field(default_factory=frozenset)
+    # (package, version) -> the requirements its release lists; absent = requires nothing.
+    requires: Mapping = field(default_factory=dict)
+
+
+# ---- Stage 3: requirements between packages ----------------------------------------------
+#
+# A requirement names another package of the same ecosystem and one range of its versions:
+# Requirement = (PackageId, ((introduced or None, fixed or None),)). The ranges are a tuple
+# of one range so in_ranges() applies unchanged.
+Requirement = tuple  # (PackageId, tuple[Range, ...])
+MAX_REQUIREMENTS = 10
+
+_NO_REQUIREMENTS: tuple = ()
+
+
+def requirements_of(requires: Mapping, package: PackageId, version: Version) -> tuple:
+    """The requirements the release (package, version) lists, () when it lists none."""
+    return requires.get((package, version), _NO_REQUIREMENTS)
+
+
+def requirement_holds(packages: Mapping[PackageId, Version], requirement) -> bool:
+    """True when the deployment runs the required package at a version inside the range."""
+    required, ranges = requirement
+    v = packages.get(required)
+    return v is not None and in_ranges(v, ranges)
+
+
+def requirements_ok(packages_after: Mapping[PackageId, Version], upgraded,
+                    requires: Mapping) -> bool:
+    """Rule 3, third sentence: after the deployment's upgrades are carried out together
+    (packages_after is what it then runs), every requirement of an upgraded package holds,
+    and so does every requirement on an upgraded package (of any package it runs)."""
+    upgraded = set(upgraded)
+    if not upgraded:
+        return True
+    for pkg in upgraded:
+        for req in requirements_of(requires, pkg, packages_after[pkg]):
+            if not requirement_holds(packages_after, req):
+                return False
+    for pkg, v in packages_after.items():
+        for req in requirements_of(requires, pkg, v):
+            if req[0] in upgraded and not requirement_holds(packages_after, req):
+                return False
+    return True
+
+
+def requirement_graph(packages: Mapping[PackageId, Version],
+                      requires: Mapping) -> dict[PackageId, list[PackageId]]:
+    """For each package the deployment runs, the other packages it runs that its release
+    requires (edges followed by via, whether or not the requirement holds)."""
+    graph: dict[PackageId, list[PackageId]] = {}
+    for pkg, v in packages.items():
+        graph[pkg] = [req[0] for req in requirements_of(requires, pkg, v)
+                      if req[0] in packages and req[0] != pkg]
+    return graph
+
+
+def via_all(packages: Mapping[PackageId, Version],
+            requires: Mapping) -> dict[PackageId, list[str]]:
+    """via() for every package the deployment runs, in one pass (cycles allowed)."""
+    graph = requirement_graph(packages, requires)
+    required = {q for qs in graph.values() for q in qs}
+    tops = sorted(p for p in packages if p not in required)  # package order
+    reached: dict[PackageId, list[str]] = {p: [] for p in packages}
+    for top in tops:
+        seen = {top}
+        stack = [top]
+        while stack:
+            p = stack.pop()
+            reached[p].append(top[1])
+            for q in graph[p]:
+                if q not in seen:
+                    seen.add(q)
+                    stack.append(q)
+    return reached
+
+
+def via(packages: Mapping[PackageId, Version], requires: Mapping,
+        target: PackageId) -> list[str]:
+    """The top-level packages (no other package the deployment runs requires them) from
+    which `target` is reached by following requirements between packages the deployment
+    runs, the target itself included when it is top-level: names in package order, no
+    repeats, [] when none reaches it (for example inside a cycle nothing outside requires)."""
+    if target not in packages:
+        return []
+    return via_all(packages, requires)[target]
 
 
 def weight(exposure: Exposure, advisory: Advisory, criticality: int, day: int) -> int:

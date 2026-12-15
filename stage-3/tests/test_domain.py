@@ -230,3 +230,127 @@ class RuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- Stage 3: requirements, rule 3 and via ------------------------------------------------
+import random as _random
+
+from app.domain import requirements_ok, via, via_all
+
+
+def _wv(t):
+    return parse_version("wren", t)
+
+
+class RequirementTests(unittest.TestCase):
+    L, A, W = ("wren", "libz"), ("wren", "api"), ("wren", "worker")
+
+    def spec_world(self):
+        L, A, W = self.L, self.A, self.W
+        below = ((None, _wv("1.1.0")),)
+        req = {(A, _wv("1.0.0")): ((L, below),), (W, _wv("1.0.0")): ((L, below),),
+               (A, _wv("2.0.0")): ((L, ((_wv("1.1.0"), None),)),),
+               (W, _wv("2.0.0")): ((L, ((_wv("1.1.0"), _wv("2.0.0")),)),)}
+        run = {L: _wv("1.0.0"), A: _wv("1.0.0"), W: _wv("1.0.0")}
+        return req, run
+
+    def test_spec_example(self):
+        req, run = self.spec_world()
+        L, A, W = self.L, self.A, self.W
+        self.assertEqual(via(run, req, L), ["api", "worker"])
+        self.assertEqual(via(run, req, A), ["api"])
+        after = dict(run)
+        after[L] = _wv("1.1.0")
+        self.assertFalse(requirements_ok(after, [L], req))      # breaks api and worker
+        after[A] = _wv("2.0.0")
+        self.assertFalse(requirements_ok(after, [L, A], req))   # worker 1.0.0 still needs < 1.1
+        after[W] = _wv("2.0.0")
+        self.assertTrue(requirements_ok(after, [L, A, W], req))  # all three together
+        after[L] = _wv("2.0.0")
+        self.assertFalse(requirements_ok(after, [L, A, W], req))  # breaks the worker
+        self.assertTrue(requirements_ok(run, [], req))
+
+    def test_missing_required_package_does_not_hold(self):
+        L, A = self.L, self.A
+        req = {(A, _wv("2.0.0")): ((L, ((None, None),)),)}
+        self.assertFalse(requirements_ok({A: _wv("2.0.0")}, [A], req))
+        self.assertTrue(requirements_ok({A: _wv("2.0.0"), L: _wv("0.1.0")}, [A], req))
+
+    def test_unrelated_broken_requirement_is_not_checked(self):
+        # Only requirements of and on upgraded packages count.
+        L, A, W = self.L, self.A, self.W
+        req = {(W, _wv("1.0.0")): ((L, ((None, _wv("0.5.0")),)),)}
+        run = {L: _wv("1.0.0"), A: _wv("1.0.0"), W: _wv("1.0.0")}
+        after = dict(run)
+        after[A] = _wv("1.1.0")
+        self.assertTrue(requirements_ok(after, [A], req))
+        self.assertFalse(requirements_ok(after, [L], req))
+
+    def test_cycles(self):
+        a, b, c, d = (("heron", n) for n in "abcd")
+        v = parse_version("heron", "1")
+        req = {(a, v): ((b, ((None, None),)),), (b, v): ((c, ((None, None),)),),
+               (c, v): ((a, ((None, None),)),)}
+        run = {a: v, b: v, c: v}
+        self.assertEqual(via(run, req, a), [])  # a cycle that nothing outside requires
+        req[(d, v)] = ((b, ((None, None),)),)
+        run[d] = v
+        for p in (a, b, c, d):
+            self.assertEqual(via(run, req, p), ["d"])
+        self.assertEqual(via(run, req, ("heron", "zz")), [])
+
+    def test_via_matches_definition(self):
+        rng = _random.Random(3)
+        for _ in range(400):
+            names = rng.sample("abcdefghij", rng.randint(1, 8))
+            pkgs = [("crane", n) for n in names]
+            v = parse_version("crane", "1")
+            run = {p: v for p in pkgs if rng.random() < 0.8}
+            req = {}
+            for p in pkgs:
+                others = [q for q in pkgs + [("crane", "zz")] if q != p]
+                k = rng.randint(0, min(3, len(others)))
+                req[(p, v)] = tuple((q, ((None, None),)) for q in rng.sample(others, k))
+            got = via_all(run, req)
+
+            def reqs(p):
+                return [q for q, _ in req.get((p, v), ()) if q in run and q != p]
+
+            tops = [t for t in run if not any(t in reqs(p) for p in run if p != t)]
+            for target in run:
+                want = []
+                for t in sorted(tops):
+                    seen, stack = {t}, [t]
+                    while stack:
+                        x = stack.pop()
+                        for y in reqs(x):
+                            if y not in seen:
+                                seen.add(y)
+                                stack.append(y)
+                    if target in seen:
+                        want.append(t[1])
+                self.assertEqual(got[target], want)
+                self.assertEqual(via(run, req, target), want)
+
+    def test_requirements_ok_matches_rule(self):
+        rng = _random.Random(5)
+        vs = [_wv(f"1.{i}.0") for i in range(5)]
+        for _ in range(500):
+            pkgs = [("wren", n) for n in "pqrs"]
+            req = {}
+            for p in pkgs:
+                for v in vs:
+                    if rng.random() < 0.5:
+                        targets = rng.sample([q for q in pkgs if q != p], rng.randint(1, 2))
+                        req[(p, v)] = tuple(
+                            (q, ((rng.choice([None] + vs[:3]), rng.choice([None] + vs[3:])),))
+                            for q in targets)
+            after = {p: rng.choice(vs) for p in pkgs if rng.random() < 0.9}
+            upgraded = [p for p in after if rng.random() < 0.4]
+            want = True
+            for p, v in after.items():
+                for q, rs in req.get((p, v), ()):
+                    holds = q in after and in_ranges(after[q], rs)
+                    if (p in upgraded or q in upgraded) and not holds:
+                        want = False
+            self.assertEqual(requirements_ok(after, upgraded, req), want)
