@@ -59,7 +59,7 @@ def write(seconds):
     lock = threading.Lock()
     stop = time.time() + seconds
     counter = iter(range(10 ** 9))
-    stats = {"acked": 0, "errors": 0}
+    stats = {"acked": 0, "errors": 0, "5xx": 0}
 
     def worker(wid):
         while time.time() < stop:
@@ -83,7 +83,7 @@ def write(seconds):
                 continue
             if st >= 500:
                 with lock:
-                    stats["errors"] += 1
+                    stats["5xx"] += 1
                 continue
             with lock:
                 stats["acked"] += 1
@@ -96,7 +96,8 @@ def write(seconds):
     for t in ts:
         t.join()
     out.close()
-    print(f"write: acknowledged {stats['acked']}, connection errors/5xx {stats['errors']}")
+    print(f"write: acknowledged {stats['acked']}, connection errors {stats['errors']}, 5xx answers {stats['5xx']}")
+    print(("PASS" if not stats["5xx"] else "FAIL") + f" no 5xx answers during the write storm ({stats['5xx']})")
 
 
 def verify():
