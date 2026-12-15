@@ -195,6 +195,7 @@ Four ecosystems with their own version orders, half the slots of stage 1 with sl
 |---|---|---|---|
 | abf6d57 | Lead handoff S2-B, msg 9779321b | builder-b | S2-02 domain for stage 2: four ecosystems' version text and order, PackageId, freezes, yanks |
 | 2a9d1fe | Lead handoff S2-B, msg 9779321b | builder-b | S2-03 stage 2 planner, first revision: shared slots chosen greedily by marginal gain, freezes, yanks, per-ecosystem order (room msg 9df14de2). Not yet scored by the Evaluator; in-process scoring waits on builder-a's state layer. |
+| 01ae961 | Lead handoff S2-B, msg 9779321b | builder-b | S2-04 operations dashboard: every data-testid and state, responsive cards on narrow screens, browser check (room msg a9c7f7a2). Reports a failing test in builder-a's test_stage2.py (test_dashboard_and_static), which builder-a has to resolve. |
 | 0ab16df | Lead handoff S2-A, msg f8f1b11b | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-01 stage 2 service: ecosystems in every endpoint, yanks, freezes, dashboard route, export v2, import of stage-1 exports, shared slots in the plan guard (room msg 60224b27). Verified in-process (78 tests); not yet scored over HTTP. |
 
 ### Stage 2 first HTTP score (S2-07, evaluator, room msg d3deb61f)
