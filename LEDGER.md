@@ -53,6 +53,19 @@ Starting-policy (§14) quarter loss, the baseline that scores 0:
 
 Scoring: 100 × (baseline − service loss) / baseline, clipped to 0..100. A rule break, a response after 1 s, or a misreport scores 0. The rig and reference live in `checks/eval-s1/`, which is not part of the result repository. Still pending: the service's HTTP scores and worst latency by endpoint.
 
+### HTTP scores (S1-06, evaluator, room msg 5cf8af9c)
+
+Service at c38c7db, planner unset (so planner B at 9bb9166). Fresh seeds 893666, 166106, 208361:
+
+| Seed | Score (per quarter) |
+|---|---|
+| 893666 | 43.1 |
+| 166106 | 51.0 |
+| 208361 | 49.0 |
+| **Mean** | **47.7** |
+
+Every quarter passed all rule checks and the full audit. HTTP losses match the in-process run exactly. Worst request latency at 2 vCPU / 3 GiB: 12 ms on POST /plans (limit 1 s). Largest-size quarter: pending, after the Verifier posts that the machine is free.
+
 ### Bake-offs
 
 None recorded yet.
