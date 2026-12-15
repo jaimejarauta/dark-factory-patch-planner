@@ -19,7 +19,8 @@ How it chooses (to lower the quarter's loss, section 11):
     version (the Evaluator measured it better than the oldest on the real world).
   * A cost is an exposure's weight summed over the next HORIZON days, starting today, so an
     exposure about to pass its fix-by day (x5) counts more than its weight today says.
-    Exploited advisories count x10 as in the weight.
+    Exploited advisories count x10 as in the weight; others count their expected multiplier
+    from likelihood (see EXPLOIT_T).
   * Candidates are taken by gain, highest first; ties go to the lower deployment_id, then the
     lower package name.
 
@@ -29,25 +30,46 @@ from __future__ import annotations
 
 from app.domain import Advisory, Snapshot, Version, fix_by_for, in_ranges
 
-# Days of weight counted for an exposure. Tuned on tests/sim_b.py (7 beat 0, 14 and 30).
+# Days of weight counted for an exposure. 7 measured better than "until the next window"
+# and than a forward schedule of the next 14 days (Evaluator, real generator).
 HORIZON = 7
 
-# A not-yet-exploited advisory counts (1000 + LIKELIHOOD_FACTOR * likelihood) / 1000 times
-# its weight, an exploited one 10 times. 0 means likelihood is ignored (it lost in tuning).
-LIKELIHOOD_FACTOR = 0
+# An advisory not yet exploited is expected to become exploited with probability
+# likelihood / 1000, reached linearly over EXPLOIT_T days. Its expected multiplier on the
+# k-th day ahead is 1 + 9 * min(1, likelihood * k / (1000 * EXPLOIT_T)). Measured better than
+# ignoring likelihood (Evaluator: 51.09 vs 50.64 over 10 quarters).
+EXPLOIT_T = 30
 
 
-def _exploit_scale(a: Advisory, day: int) -> int:
-    """The exploited multiplier of the weight, times 1000."""
+def _multiplier_sum(a: Advisory, day: int, first: int, last: int) -> int:
+    """Sum over k in [first, last) of the expected exploited multiplier on day + k,
+    times 1000 * EXPLOIT_T (kept in integers)."""
+    if last <= first:
+        return 0
+    T = EXPLOIT_T
     if a.exploited_day is not None and a.exploited_day <= day:
-        return 10000
-    return 1000 + LIKELIHOOD_FACTOR * a.likelihood
+        return 10000 * T * (last - first)
+    total = 1000 * T * (last - first)
+    lik = a.likelihood
+    if lik <= 0:
+        return total
+    # The term for k is 1000T + min(9000T, 9 * lik * k); it reaches the cap at k = kcap.
+    kcap = -(-1000 * T // lik)
+    lo, hi = first, min(last, kcap)
+    if hi > lo:
+        total += 9 * lik * (lo + hi - 1) * (hi - lo) // 2
+    lo = max(first, kcap)
+    if last > lo:
+        total += 9000 * T * (last - lo)
+    return total
 
 
-def _cost(rate: int, day: int, fix_by: int) -> int:
-    """Sum over days day .. day + HORIZON - 1 of rate, x5 on days after fix_by."""
-    overdue_days = max(0, day + HORIZON - max(day, fix_by + 1))
-    return rate * (HORIZON - overdue_days) + rate * 5 * overdue_days
+def _cost(rate: int, a: Advisory, day: int, fix_by: int) -> int:
+    """Expected weight summed over days day .. day + HORIZON - 1, with rate =
+    criticality x severity: x5 on days after fix_by, and the expected exploited multiplier."""
+    overdue_from = min(max(0, fix_by + 1 - day), HORIZON)
+    return rate * (_multiplier_sum(a, day, 0, HORIZON)
+                   + 4 * _multiplier_sum(a, day, overdue_from, HORIZON))
 
 
 def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Version]]:
@@ -94,8 +116,7 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
         open_cost = {}
         for e in exps:
             a = advisories[e.advisory_id]
-            open_cost[e.advisory_id] = _cost(crit * a.severity * _exploit_scale(a, day),
-                                             day, e.fix_by)
+            open_cost[e.advisory_id] = _cost(crit * a.severity, a, day, e.fix_by)
         open_ids = frozenset(open_cost)
 
         # Only versions that close at least one open exposure are targets.
@@ -108,8 +129,7 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
             gain = sum(open_cost[aid] for aid in closed)
             for aid in inside - open_ids:
                 a = advisories[aid]
-                gain -= _cost(crit * a.severity * _exploit_scale(a, day),
-                              day, fix_by_for(a.severity, day))
+                gain -= _cost(crit * a.severity, a, day, fix_by_for(a.severity, day))
             if best_version is None or gain >= best_gain:  # ascending: ties go to the newest
                 best_gain, best_version = gain, v
         if best_version is not None:

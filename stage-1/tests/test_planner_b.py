@@ -117,6 +117,23 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(service_plan(snap, 9, 7), plan(snap, 9, 7))
 
 
+class ExpectedExploitTests(unittest.TestCase):
+    def test_multiplier_sum_matches_day_by_day(self):
+        from app import planner_b
+        T = planner_b.EXPLOIT_T
+        for lik in (0, 1, 7, 120, 333, 999, 1000):
+            for exploited in (None, 3, 50):
+                a = Advisory("A", "p", ((None, None),), 50, lik, 0, exploited)
+                for first, last in ((0, 7), (2, 7), (0, 1), (5, 5), (0, 40), (31, 60)):
+                    want = 0
+                    for k in range(first, last):
+                        if exploited is not None and exploited <= 10:
+                            want += 10000 * T
+                        else:
+                            want += 1000 * T + min(9000 * T, 9 * lik * k)
+                    self.assertEqual(planner_b._multiplier_sum(a, 10, first, last), want)
+
+
 class DeterminismTests(unittest.TestCase):
     def test_order_of_inputs_does_not_matter(self):
         rng = random.Random(99)
