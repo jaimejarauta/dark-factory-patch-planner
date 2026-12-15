@@ -328,14 +328,47 @@
     }
   }
 
-  // Read the summary and the exposures with the token in the box; show both or neither.
-  function load() {
+  // A token can only travel in a header as printable ASCII; anything else is not the ops token.
+  function readToken() {
     var token = tokenInput.value.trim();
-    var mine = ++seq;
     if (!token) {
       showError(" Enter the ops token first.");
-      return;
+      return null;
     }
+    if (!/^[\x20-\x7e]+$/.test(token)) {
+      showError(" Tokens use plain letters, digits and punctuation; this one has other characters.");
+      return null;
+    }
+    return token;
+  }
+
+  function isSummary(b) {
+    return !!b && ["day", "open_exposures", "overdue", "exploited_open", "risk"].every(function (k) {
+      return typeof b[k] === "number";
+    });
+  }
+
+  function isExposures(b) {
+    return !!b && Array.isArray(b.exposures);
+  }
+
+  // The rows no longer match the chosen ecosystem: take them away rather than show stale ones.
+  function rowsUnavailable() {
+    while (rows.firstChild) rows.removeChild(rows.firstChild);
+    $("table").hidden = true;
+    $("empty").hidden = false;
+    $("empty").textContent = "Exposures for this choice could not be loaded.";
+    $("meta").textContent = "Nothing to show until the list loads. Try Refresh.";
+  }
+
+  var UNREACHABLE = "The service could not be reached. Check the connection and try Refresh.";
+  var UNEXPECTED = "The service sent an answer the dashboard cannot read. Try Refresh.";
+
+  // Read the summary and the exposures with the token in the box; show both or neither.
+  function load() {
+    var mine = ++seq;
+    var token = readToken();
+    if (token === null) return;
     setBusy(true);
     Promise.all([get("/summary", token), get(exposuresPath(), token)]).then(function (res) {
       if (mine !== seq) return;
@@ -343,34 +376,45 @@
       var s = res[0], x = res[1];
       if (s.status !== 200) return failed(s);
       if (x.status !== 200) return failed(x);
+      if (!isSummary(s.body) || !isExposures(x.body)) return showProblem(UNEXPECTED);
       hideNotices();
       $("intro").hidden = true;
       renderSummary(s.body);
-      renderExposures(x.body.exposures || [], !!x.body.has_more);
+      renderExposures(x.body.exposures, !!x.body.has_more);
       loaded = true;
     }).catch(function () {
       if (mine !== seq) return;
       setBusy(false);
-      showProblem("The service could not be reached. Check the connection and try Refresh.");
+      showProblem(UNREACHABLE);
     });
   }
 
   // The ecosystem filter only re-reads the exposures.
   function loadExposures() {
     if (!loaded) return;
-    var token = tokenInput.value.trim();
     var mine = ++seq;
+    var token = readToken();
+    if (token === null) return;
     setBusy(true);
     get(exposuresPath(), token).then(function (x) {
       if (mine !== seq) return;
       setBusy(false);
-      if (x.status !== 200) return failed(x);
+      if (x.status !== 200) {
+        failed(x);
+        if (loaded) rowsUnavailable();
+        return;
+      }
+      if (!isExposures(x.body)) {
+        rowsUnavailable();
+        return showProblem(UNEXPECTED);
+      }
       hideNotices();
-      renderExposures(x.body.exposures || [], !!x.body.has_more);
+      renderExposures(x.body.exposures, !!x.body.has_more);
     }).catch(function () {
       if (mine !== seq) return;
       setBusy(false);
-      showProblem("The service could not be reached. Check the connection and try Refresh.");
+      rowsUnavailable();
+      showProblem(UNREACHABLE);
     });
   }
 

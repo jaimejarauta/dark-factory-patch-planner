@@ -131,7 +131,37 @@ def main(argv):
             assert visible_testids(page, "summary-")  # the summary stays
             page.screenshot(path=f"{shots}/{tag}-6-no-matching.png", full_page=True)
 
-            # A wrong token after a good one hides the fleet again.
+            # A failed filter change takes the stale rows away; the select keeps its choice.
+            page.route("**/exposures?*ecosystem=crane*", lambda route: route.fulfill(
+                status=500, content_type="application/json",
+                body=json.dumps({"error": {"code": "internal", "message": "boom"}})))
+            page.get_by_test_id("exposures-ecosystem").select_option("crane")
+            page.wait_for_selector('body[aria-busy="false"]')
+            page.wait_for_function(
+                "() => document.querySelectorAll('[data-testid=\"exposures\"] > *').length === 0")
+            assert visible_testids(page, "exposure-") == []
+            assert page.locator("#problem").is_visible()
+            page.screenshot(path=f"{shots}/{tag}-7-filter-failed.png", full_page=True)
+
+            # A 200 that is not JSON is reported as an unreadable answer, not as unreachable.
+            page.route("**/summary", lambda route: route.fulfill(
+                status=200, content_type="text/html", body="<html>proxy page</html>"))
+            page.get_by_test_id("exposures-ecosystem").select_option("")
+            page.get_by_test_id("dashboard-refresh").click()
+            page.wait_for_selector('body[aria-busy="false"]')
+            assert "cannot read" in page.locator("#problem").inner_text()
+            page.unroute("**/summary")
+
+            # A token with characters a header cannot carry is not the ops token.
+            page.get_by_test_id("dashboard-token").fill("café-token")
+            page.get_by_test_id("dashboard-open").click()
+            page.get_by_test_id("dashboard-error").wait_for(state="visible")
+            assert visible_testids(page, "summary-") == [] and visible_testids(page, "exposure-") == []
+
+            # Open again, then a wrong token after a good one hides the fleet again.
+            page.get_by_test_id("dashboard-token").fill(OPS)
+            page.get_by_test_id("dashboard-open").click()
+            page.get_by_test_id("summary-day").wait_for(state="visible")
             page.get_by_test_id("dashboard-token").fill("not-a-token")
             page.get_by_test_id("dashboard-refresh").click()
             page.get_by_test_id("dashboard-error").wait_for(state="visible")
