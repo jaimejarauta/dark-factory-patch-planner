@@ -26,7 +26,8 @@ Commits are added as they land, with the room message that asked for each, the s
 
 | Commit | Room message | Seat | Item |
 |---|---|---|---|
-| (none yet) | | | |
+| 94a0060 | S1-B handoff, msg 6b07c247 | builder-b (`jaime.jarauta/builder-b-qc82`) | S1-02 domain module |
+| 33d535e | S1-B handoff, msg 6b07c247 | builder-b | S1-03 planner variant B, first revision (room msg fe70f33d) |
 
 ### Rejections
 
