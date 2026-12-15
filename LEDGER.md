@@ -33,6 +33,21 @@ Commits are added as they land, with the room message that asked for each, the s
 
 None recorded yet.
 
+### Measurement baseline (S1-06, evaluator, room msg f0b21db5)
+
+Starting-policy (§14) quarter loss, the baseline that scores 0:
+
+| Seed | Size | Loss |
+|---|---|---|
+| 101 | default | 60,511,049 |
+| 102 | default | 78,840,320 |
+| 103 | default | 66,558,863 |
+| 104 | default | 58,242,202 |
+| 105 | default | 50,777,632 |
+| 201 | largest (300 deployments, 180 days) | 238,200,784 |
+
+Scoring: 100 × (baseline − service loss) / baseline, clipped to 0..100. A rule break, a response after 1 s, or a misreport scores 0. The rig and reference live in `checks/eval-s1/`, which is not part of the result repository. Still pending: the service's HTTP scores and worst latency by endpoint.
+
 ### Bake-offs
 
 None recorded yet.
