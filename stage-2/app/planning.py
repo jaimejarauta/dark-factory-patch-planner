@@ -5,10 +5,8 @@ Slots (stage 2, "Plans"): the upgrades of one `wren`, `heron` or `crane` package
 version take one slot together; each upgrade of a `plain` package takes its own slot.
 Rule 3 also excludes yanked releases and deployments frozen on the plan's day.
 
-The planner is chosen by the PLANNER environment variable for the bake-off: `a` ->
-app.planner_a, `b` -> app.planner_b, unset -> app.planner. If it cannot be loaded, or
-raises, the plan falls back to the starting policy (what `enforce` does with an empty
-proposal).
+The planner is app/planner.py. If it cannot be loaded, or raises, the plan falls back to the
+starting policy (what `enforce` does with an empty proposal).
 
 `enforce` drops any proposed upgrade that breaks rule 3 or would go over the slots, names
 each upgrade's version as it was released, then walks the starting policy's list over the
@@ -19,7 +17,6 @@ from __future__ import annotations
 
 import bisect
 import importlib
-import os
 import sys
 import traceback
 
@@ -30,14 +27,9 @@ _planner = None
 _planner_name = None
 
 
-def planner_module_name() -> str:
-    which = os.environ.get("PLANNER", "").strip().lower()
-    return {"a": "app.planner_a", "b": "app.planner_b"}.get(which, "app.planner")
-
-
 def _load():
     global _planner, _planner_name
-    name = planner_module_name()
+    name = "app.planner"
     if _planner_name != name:
         _planner_name = name
         try:
