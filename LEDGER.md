@@ -184,7 +184,7 @@ Stage-2 starting-policy quarter loss, the baseline that scores 0:
 | 102 | default | 53,676,761 |
 | 103 | default | 53,979,363 |
 | 104 | default | 50,462,466 |
-| 105 | default | 50,533,632 |
+| 105 | default | 50,533,298 (corrected in evaluator msg 157a0608; first recorded as 50,533,632) |
 | 201 | largest | 261,110,927 |
 
 Four ecosystems with their own version orders, half the slots of stage 1 with slots shared between upgrades, and yanks and freezes. Scoring is as in stage 1. The rig is in `checks/eval-s2/`, outside the result repository.
