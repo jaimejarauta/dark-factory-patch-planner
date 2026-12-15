@@ -127,4 +127,15 @@ Recorded from `result/usage.json`, run with 20 `--exclude` ids. The six seat ses
 | claude-sonnet-5-5 | 1 | 252 | 188,720 | 16,015,769 | 27,492 |
 | claude-haiku-5-5 | 1 | 172 | 137,542 | 8,153,062 | 24,976 |
 
-Per-seat spend: not yet recorded. `band usage agents --json` returns one unattributed row for all 181 sessions ($3,077.68), so it does not split the six seats. The stage gate needs the per-seat figure, so the Lead or the daemon owner should supply it. Stage 1 closes after the Verifier verdict and the final HTTP score.
+Per-seat usage, final for stage 1: one `harness usage` run per seat, each excluding the other five seats and all 20 non-seat logs. Each seat ran one session on one model:
+
+| Seat | Model | Session | Output tokens |
+|---|---|---|---|
+| lead | claude-sonnet-5-5 | c5bb9417 | 28,331 |
+| builder-a | claude-opus-5-5 | f67613c3 | 115,700 |
+| builder-b | claude-opus-5-5 | 7447074e | 100,498 |
+| verifier | claude-opus-5-5 | a2347659 | 105,032 |
+| evaluator | claude-opus-5-5 | 42a052c3 | 46,662 |
+| historian | claude-haiku-5-5 | c6f3b07c | 27,697 |
+
+Per-seat dollar spend: unavailable. `band usage agents --json` returns one unattributed row for all 181 sessions ($3,077.68), and `harness usage` reports tokens only. The per-seat output tokens above (423,920) are slightly above the six-seat table, because the earlier run was taken before the seats' last turns were logged.
