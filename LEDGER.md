@@ -196,3 +196,7 @@ Four ecosystems with their own version orders, half the slots of stage 1 with sl
 | abf6d57 | Lead handoff S2-B, msg 9779321b | builder-b | S2-02 domain for stage 2: four ecosystems' version text and order, PackageId, freezes, yanks |
 | 2a9d1fe | Lead handoff S2-B, msg 9779321b | builder-b | S2-03 stage 2 planner, first revision: shared slots chosen greedily by marginal gain, freezes, yanks, per-ecosystem order (room msg 9df14de2). Not yet scored by the Evaluator; in-process scoring waits on builder-a's state layer. |
 | 0ab16df | Lead handoff S2-A, msg f8f1b11b | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-01 stage 2 service: ecosystems in every endpoint, yanks, freezes, dashboard route, export v2, import of stage-1 exports, shared slots in the plan guard (room msg 60224b27). Verified in-process (78 tests); not yet scored over HTTP. |
+
+### Stage 2 first HTTP score (S2-07, evaluator, room msg d3deb61f)
+
+Service 0ab16df plus planner 2a9d1fe, over HTTP at 2 vCPU / 3 GiB, fresh seeds 1006937, 9393363, 6428826, 2901756; largest seed 8830117. Default quarters scored 70.4, 48.8, 62.7 and 62.9, mean **61.2**. Largest quarter **66.6**. Every quarter passed the stage 2 rule checks (slots, yanks, freezes, version order) and the audit. Worst latency 9 ms (POST /plans). In-process planner on 10 fresh default quarters plus 2 largest: mean 60.7, largest 70.2 and 66.6, worst plan 16 ms. HTTP and in-process losses match exactly. The bake-off waits on planner_a.py from builder-a. There is no previous stage 2 revision, so no change against one is recorded.
