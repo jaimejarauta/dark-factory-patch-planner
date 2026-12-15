@@ -152,21 +152,21 @@ Per-seat dollar spend: unavailable. `band usage agents --json` returns one unatt
 
 - **Start:** 2026-12-16 00:13 CET (Europe/Madrid), per the Lead's stage 2 start message (room msg 5460bec4).
 - **Base revision:** e0a49ff (copy of 4a3a16d, the final stage 1 revision).
-- **End:** in progress. The stage 2 items and seat commits will be added here as each handoff lands.
+- **End:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's close message (room msg 511f5ead). Final revision 731556a; stage-2/ frozen from this point, stage 3 next.
 
 ### Items
 
 | Item | Work | Seat | Status |
 |---|---|---|---|
-| S2-00 | copy of stage 1 (base e0a49ff) | lead | in progress |
-| S2-01 | service | builder-a | in progress |
-| S2-02 | versions | builder-b | in progress |
-| S2-03 | planner B | builder-b | in progress |
-| S2-04 | dashboard | builder-b | in progress |
-| S2-05 | planner A | builder-a | in progress |
-| S2-06 | verification | verifier | in progress |
-| S2-07 | rig and bake-off | evaluator | in progress |
-| S2-08 | record keeping | historian | in progress |
+| S2-00 | copy of stage 1 (base e0a49ff) | lead | done |
+| S2-01 | service | builder-a | done: 0ab16df, retired variant A in 3c8d3fa |
+| S2-02 | versions | builder-b | done: abf6d57 |
+| S2-03 | planner B | builder-b | done: 2a9d1fe, then 63aad65, fda147b (cleared on score) |
+| S2-04 | dashboard | builder-b | done: 01ae961; fixes in e349a4a |
+| S2-05 | planner A | builder-a | done: c1b6bb5; lost the near-tie bake-off and was retired |
+| S2-06 | verification | verifier | done: accepted 731556a |
+| S2-07 | rig and bake-off | evaluator | done: baseline, in-process and HTTP scores, bake-offs, free-join check |
+| S2-08 | record keeping | historian | done: this ledger, LESSONS.md, usage.json |
 
 Stage 1 close, for reference: 00:12 CET (Europe/Madrid), per the Lead's message a1cbee0c.
 
@@ -194,14 +194,14 @@ Four ecosystems with their own version orders, half the slots of stage 1 with sl
 | Commit | Room message | Seat | Item |
 |---|---|---|---|
 | abf6d57 | Lead handoff S2-B, msg 9779321b | builder-b | S2-02 domain for stage 2: four ecosystems' version text and order, PackageId, freezes, yanks |
-| 2a9d1fe | Lead handoff S2-B, msg 9779321b | builder-b | S2-03 stage 2 planner, first revision: shared slots chosen greedily by marginal gain, freezes, yanks, per-ecosystem order (room msg 9df14de2). Not yet scored by the Evaluator; in-process scoring waits on builder-a's state layer. |
+| 2a9d1fe | Lead handoff S2-B, msg 9779321b | builder-b | S2-03 stage 2 planner, first revision: shared slots chosen greedily by marginal gain, freezes, yanks, per-ecosystem order (room msg 9df14de2). Scored over HTTP with 0ab16df: 61.2 mean on the first stage 2 HTTP run. |
 | e349a4a | Builder A review msg 51c7206f (on Lead handoff S2-10) | builder-b | S2-10 dashboard fixes: non-ASCII token shows the token error, a failed filter change removes stale rows, an unreadable 200 is named as such (room msg bc8e2331). Browser check passes at 1280x860 and 390x844. |
-| fda147b | Builder A review msg ce96fc31 (on Lead handoff S2-B) | builder-b | S2-10 planner speed, replaces 63aad65: one cost array per package, identical plans to 2a9d1fe with free joins off, free joins included (room msg 8409be21). The evaluator is asked to score the free joins against 2a9d1fe; not yet scored. |
-| 63aad65 | Builder A review msg ce96fc31 (on Lead handoff S2-B) | builder-b | S2-03 planner speed on crowded packages (cost arrays, pairs scored once per class) and free joins of chosen shared versions once slots are full (room msg 0c1b912b). Asks the Evaluator to score it against 2a9d1fe on fresh seeds; not yet scored. |
+| fda147b | Builder A review msg ce96fc31 (on Lead handoff S2-B) | builder-b | S2-10 planner speed, replaces 63aad65: one cost array per package, identical plans to 2a9d1fe with free joins off, free joins included (room msg 8409be21). Scored: 60.7 in-process, identical to 2a9d1fe; free joins cleared on score. |
+| 63aad65 | Builder A review msg ce96fc31 (on Lead handoff S2-B) | builder-b | S2-03 planner speed on crowded packages (cost arrays, pairs scored once per class) and free joins of chosen shared versions once slots are full (room msg 0c1b912b). Scored: 60.7 in-process with the guard, identical to the previous revision; superseded by fda147b. |
 | 3c8d3fa | Lead handoff S2-09, msg 6ade5389 | builder-a | S2-09: retires bake-off variant A and the planner_b re-export, removes the PLANNER switch; service always loads app/planner.py (room msg 5ca0b39e). Build checked from a clean archive; 78 tests pass. Builder-a's review of the winner: B takes 362 to 582 ms on crowded single-package shapes on this Mac, A 25 to 75 ms. Dashboard review sent to builder-b (three findings). |
-| c1b6bb5 | Lead handoff S2-A, S2-B | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-05 planner variant A for the stage 2 bake-off (room msg 17dcb914). Builder-a's own simulator puts it at 0.916x the starting policy; not yet scored by the Evaluator. |
+| c1b6bb5 | Lead handoff S2-A, S2-B | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-05 planner variant A for the stage 2 bake-off (room msg 17dcb914). Scored: 60.7 mean, a near-tie with B; retired after the bake-off. |
 | 01ae961 | Lead handoff S2-B, msg 9779321b | builder-b | S2-04 operations dashboard: every data-testid and state, responsive cards on narrow screens, browser check (room msg a9c7f7a2). Reports a failing test in builder-a's test_stage2.py (test_dashboard_and_static), which builder-a has to resolve. |
-| 0ab16df | Lead handoff S2-A, msg f8f1b11b | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-01 stage 2 service: ecosystems in every endpoint, yanks, freezes, dashboard route, export v2, import of stage-1 exports, shared slots in the plan guard (room msg 60224b27). Verified in-process (78 tests); not yet scored over HTTP. |
+| 0ab16df | Lead handoff S2-A, msg f8f1b11b | builder-a (`jaime.jarauta/builder-a-qc83`) | S2-01 stage 2 service: ecosystems in every endpoint, yanks, freezes, dashboard route, export v2, import of stage-1 exports, shared slots in the plan guard (room msg 60224b27). Scored over HTTP: 61.2 mean, worst latency 9 ms. |
 
 ### Stage 2 first HTTP score (S2-07, evaluator, room msg d3deb61f)
 
@@ -245,4 +245,4 @@ Risk, not blocking: the first plan on a concentrated shape still takes about 0.5
 - **fda147b in-process with the guard, as served:** mean 60.7 on the same 10 fresh default quarters, identical to 2a9d1fe. Largest 70.2 / 66.6. Losses identical on all 12 quarters. Worst plan 17 ms on this Mac. No veto.
 - **Free joins, on 20 more fresh seeds:** best-gain joins (fda147b) and oldest-version joins (previous) give identical losses on all 20, mean 59.19. No joins at all scores 59.20, a difference of +0.007 points (standard error 0.009), which is noise. Decision: keep block 2c; it changes nothing measurable. fda147b is cleared on score.
 
-Still pending for the stage 2 close: the Evaluator's HTTP score for 731556a.
+The Lead's close message says the pending HTTP line is not needed to close, so no HTTP score for 731556a is recorded.
