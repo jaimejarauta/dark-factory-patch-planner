@@ -119,4 +119,12 @@ Earlier verdict: fold in cand_lik only. The evaluator will score the folded revi
 
 ### Usage and spend
 
-Pending. A dry run (`python -m harness usage <workspace>`, scratch output only) counted 26 session logs, 18 opus-5-5 sessions, 4 sonnet-5-5 and 4 haiku-5-5. The stage needs exactly 6 seats, so the excludes are not yet known: the role and handle matches also appear in earlier rehearsal runs. The Lead has been asked in the room (msg 4aa14364) for the six session ids. Once they arrive: run the usage command with `--exclude` for every other id into `result/usage.json`, confirm `from 6 session(s)`, and record per-seat spend from `band usage agents --json`. Current `band usage agents --json` total, unattributed, across 181 sessions: $3,077.68 (not the stage figure).
+Recorded from `result/usage.json`, run with 20 `--exclude` ids. The six seat session ids came from the Lead (room msg e34e8eec): lead c5bb9417, builder-a f67613c3, builder-b 7447074e, verifier a2347659, evaluator 42a052c3, historian c6f3b07c. The run reports `from 6 session(s)`.
+
+| Model | Sessions | Input | Cache write | Cache read | Output |
+|---|---|---|---|---|---|
+| claude-opus-5-5 | 4 | 704 | 974,291 | 59,577,602 | 367,892 |
+| claude-sonnet-5-5 | 1 | 252 | 188,720 | 16,015,769 | 27,492 |
+| claude-haiku-5-5 | 1 | 172 | 137,542 | 8,153,062 | 24,976 |
+
+Per-seat spend: not yet recorded. `band usage agents --json` returns one unattributed row for all 181 sessions ($3,077.68), so it does not split the six seats. The stage gate needs the per-seat figure, so the Lead or the daemon owner should supply it. Stage 1 closes after the Verifier verdict and the final HTTP score.
