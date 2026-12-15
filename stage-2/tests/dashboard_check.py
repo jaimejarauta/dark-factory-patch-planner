@@ -152,8 +152,9 @@ def main(argv):
             assert "cannot read" in page.locator("#problem").inner_text()
             page.unroute("**/summary")
 
-            # A token with characters a header cannot carry is not the ops token.
-            page.get_by_test_id("dashboard-token").fill("café-token")
+            # A token with characters a header cannot carry (above U+00FF, here a smart quote,
+            # which makes fetch throw) is not the ops token.
+            page.get_by_test_id("dashboard-token").fill("demo\u2019ops-token")
             page.get_by_test_id("dashboard-open").click()
             page.get_by_test_id("dashboard-error").wait_for(state="visible")
             assert visible_testids(page, "summary-") == [] and visible_testids(page, "exposure-") == []
