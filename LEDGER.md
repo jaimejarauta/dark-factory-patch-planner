@@ -29,6 +29,7 @@ Commits are added as they land, with the room message that asked for each, the s
 | 94a0060 | S1-B handoff, msg 6b07c247 | builder-b (`jaime.jarauta/builder-b-qc82`) | S1-02 domain module |
 | 33d535e | S1-B handoff, msg 6b07c247 | builder-b | S1-03 planner variant B, first revision (room msg fe70f33d) |
 | c38c7db | S1-A handoff, msg 4b0fb473 | builder-a (`jaime.jarauta/builder-a-qc83`) | S1-01 service core and API (room msg 921f9cb9) |
+| 08ffd72 | S1-A handoff, msg 4b0fb473 | builder-a | S1-04 planner variant A, first revision, on top of ff1eb71 (room msg bd1c3603; builder-a's own simulator, not scored by the evaluator yet) |
 | 63ada49 | S1-08 handoff, msg 84351fce | builder-b | S1-08 restore newest-version tie-break in planner B (answers veto msg 111f8120) |
 
 ### Rejections
