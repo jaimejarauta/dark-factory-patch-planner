@@ -1776,11 +1776,110 @@ def sec_scale_quick():
     print(f"INFO mini loss: service {loss_s} vs section-14 policy {loss_b}")
 
 
+def concentrated(n_pkgs, label, days=6):
+    """All 3,000 releases and 600 advisories (10 ranges each) on n_pkgs packages, 300 deployments in window."""
+    rnd = random.Random(7 + n_pkgs)
+    teams = [f"team-{i:02d}" for i in range(20)]
+    deps = [(f"dep-{i:03d}", teams[i % 20], rnd.randint(1, 5), ALLW) for i in range(300)]
+    w = World(deps, teams=teams)
+    pkgs = [f"hot-{i}" for i in range(n_pkgs)]
+    per = 3000 // n_pkgs
+    vers = {p: [(i // 1000, (i // 10) % 100, i % 10) for i in range(per)] for p in pkgs}
+    timing = {}
+
+    def rec(k, r, ok):
+        timing.setdefault(k, []).append(r.el)
+        if not ok:
+            check(f"{label} {k} accepted", False, r)
+    items = [(p, v) for p in pkgs for v in vers[p]]
+    with ThreadPoolExecutor(16) as ex:
+        rs = list(ex.map(lambda pv_: call("POST", "/releases", {"package": pv_[0], "version": fv(pv_[1]), "day": 0}, w.tok["feed"], nk()), items))
+    for (p, v), r in zip(items, rs):
+        rec("release", r, r.status == 201)
+        w.m.add_release(p, v, 0)
+    scans = {}
+    for dep, *_ in deps:
+        scans[dep] = {p: vers[p][rnd.randrange(per // 2)] for p in pkgs}
+    with ThreadPoolExecutor(16) as ex:
+        rs = list(ex.map(lambda it: call("POST", f"/deployments/{it[0]}/scans", {"day": 1, "packages": [{"package": p, "version": fv(v)} for p, v in it[1].items()]},
+                                         w.tok["scanner"], nk()), sorted(scans.items())))
+    for (dep, pk), r in zip(sorted(scans.items()), rs):
+        rec("scan", r, r.status == 200)
+        w.m.scan(dep, pk, 1)
+    for i in range(600):
+        p = pkgs[i % n_pkgs]
+        cuts = sorted(rnd.sample(range(per), 20))
+        rngs = []
+        for j in range(10):
+            a, b = cuts[2 * j], cuts[2 * j + 1]
+            rngs.append((None if (j == 0 and rnd.random() < 0.3) else vers[p][a], vers[p][b]))
+        rngs = tuple(rngs)
+        body = {"advisory_id": f"ADV-{i:03d}", "package": p,
+                "ranges": [{"introduced": None if a is None else fv(a), "fixed": fv(b)} for a, b in rngs],
+                "severity": rnd.randint(0, 100), "likelihood": rnd.randint(0, 1000), "day": 2}
+        r = call("POST", "/advisories", body, w.tok["feed"], nk())
+        rec("advisory", r, r.status == 201)
+        w.m.add_adv(body["advisory_id"], p, rngs, body["severity"], body["likelihood"], 2)
+        if i % 3 == 0:
+            r = call("POST", f"/advisories/ADV-{i:03d}/exploited", {"day": 2}, w.tok["feed"], nk())
+            rec("exploited", r, r.status == 200)
+            w.m.exploit(f"ADV-{i:03d}", 2)
+    print(f"     {label}: {len(w.m.exp)} open exposures after publication", flush=True)
+    for d in range(3, 3 + days):
+        slots = [1000, 40, 1, 300, 0, 1000][d % 6]
+        with ThreadPoolExecutor(50) as ex:
+            fut = ex.submit(lambda: call("POST", "/plans", {"day": d, "slots": slots}, w.tok["ops"], nk()))
+            time.sleep(0.02)
+            reads = list(ex.map(lambda i: call("GET", "/exposures?limit=500" if i % 2 else "/summary", token=w.tok["ops"]), range(49)))
+            r = fut.result()
+        timing.setdefault("read during plan", []).extend(x.el for x in reads)
+        rec("plan", r, r.status == 201)
+        if r.status != 201:
+            continue
+        w.m.accept(d)
+        ups = r.json["plan"]["upgrades"]
+        errs = w.m.plan_errors(d, slots, ups) if len(ups) >= min(slots, 300) or slots <= 40 else ["skipped"]
+        if errs != ["skipped"]:
+            check(f"{label} d{d} slots={slots} plan follows rules ({len(ups)} upgrades)", not errs, errs)
+        by = w.m.carry_out(d, ups)
+        with ThreadPoolExecutor(16) as ex:
+            rs = list(ex.map(lambda dep: call("POST", f"/deployments/{dep}/scans", {"day": d, "packages": [{"package": p, "version": fv(v)} for p, v in w.m.deps[dep]["pk"].items()]},
+                                              w.tok["scanner"], nk()), sorted(by)))
+        for r in rs:
+            rec("scan", r, r.status == 200)
+    t = time.time()
+    got, r = w.all_exposures()
+    for k in ("summary",):
+        pass
+    check(f"{label}: exposures equal oracle ({len(w.m.exp)})", got == w.m.exposures(), (len(got or []), len(w.m.exp)))
+    timing["exposure page"] = [0]
+    with ThreadPoolExecutor(50) as ex:
+        rs = list(ex.map(lambda i: call("GET", "/exposures?limit=500" + (f"&deployment_id=dep-{i % 300:03d}" if i % 2 else ""), token=w.tok["ops"]), range(100)))
+    timing["exposure page"] = [r.el for r in rs]
+    with ThreadPoolExecutor(50) as ex:
+        rs = list(ex.map(lambda i: call("GET", "/summary", token=w.tok["ops"]), range(50)))
+    timing["summary"] = [r.el for r in rs]
+    check(f"{label}: summary equals oracle", rs[0].json == w.m.summary(), (rs[0], w.m.summary()))
+    ex_ = call("GET", "/_test/export")
+    timing["export"] = [ex_.el]
+    r = call("POST", "/_test/import", raw=ex_.raw)
+    timing["import (10 s)"] = [r.el]
+    check(f"{label}: export 200 / import 204", ex_.status == 200 and r.status == 204, (ex_.status, r))
+    mx = timing_report(label, timing)
+    slow = {k: max(v) for k, v in timing.items() if max(v) > (10 if "import" in k else 1.0)}
+    check(f"{label}: every request within its limit", not slow, slow)
+
+
+def sec_concentrated():
+    concentrated(1, "conc-1pkg")
+    concentrated(3, "conc-3pkg")
+
+
 SECTIONS = [("health", sec_health), ("reset", sec_reset), ("auth", sec_auth), ("order", sec_order), ("values", sec_values),
             ("windows", sec_windows_record), ("exposures", sec_exposures), ("plans", sec_plans), ("days", sec_days),
             ("idem", sec_idem), ("tokens", sec_tokens), ("transfer", sec_transfer), ("malformed", sec_malformed),
             ("parallel", sec_parallel), ("mini", sec_scale_quick)]
-HEAVY_SECTIONS = [("quarter", sec_quarter)]
+HEAVY_SECTIONS = [("quarter", sec_quarter), ("concentrated", sec_concentrated)]
 
 if __name__ == "__main__":
     todo = SECTIONS + (HEAVY_SECTIONS if HEAVY else [])
