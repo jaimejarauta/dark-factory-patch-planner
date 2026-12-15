@@ -255,7 +255,18 @@ No HTTP score for 731556a is recorded: the Lead's close message says it is not n
 
 ### Items
 
-Item list not yet posted in this record; to be filled from the Lead's handoffs.
+| Item | Work | Seat | Status |
+|---|---|---|---|
+| S3-00 | copy of stage 2 (base 9417d53) | lead | in progress |
+| S3-01 | service | builder-a | in progress |
+| S3-02 | domain | builder-b | in progress |
+| S3-03 | planner B | builder-b | in progress |
+| S3-04 | planner A | builder-a | in progress |
+| S3-05 | verification | verifier | in progress |
+| S3-06 | rig and bake-off | evaluator | in progress |
+| S3-07 | record keeping | historian | in progress |
+
+Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
 
