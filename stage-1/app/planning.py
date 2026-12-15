@@ -1,9 +1,7 @@
 """Calls the planner and makes sure the plan it returns keeps rules 3 and 4 of section 1.
 
-The planner is chosen by the PLANNER environment variable: `b` -> app.planner_b,
-unset -> app.planner. If that module cannot be loaded, or raises,
-the plan falls back to the starting policy of section 14 (what `enforce` does with an
-empty proposal).
+The planner is app.planner. If it cannot be loaded, or raises, the plan falls back to the
+starting policy of section 14 (what `enforce` does with an empty proposal).
 
 `enforce` drops any proposed upgrade that breaks rule 3, then, while there are free slots,
 adds upgrades in the order of the starting policy until no upgrade allowed by rule 3 would
@@ -11,8 +9,6 @@ close an open exposure (rule 4).
 """
 from __future__ import annotations
 
-import importlib
-import os
 import sys
 import traceback
 
@@ -20,23 +16,18 @@ from . import domain
 from .domain import Snapshot
 
 _planner = None
-_planner_name = None
-
-
-def planner_module_name() -> str:
-    which = os.environ.get("PLANNER", "").strip().lower()
-    return {"b": "app.planner_b"}.get(which, "app.planner")
+_loaded = False
 
 
 def _load():
-    global _planner, _planner_name
-    name = planner_module_name()
-    if _planner_name != name:
-        _planner_name = name
+    global _planner, _loaded
+    if not _loaded:
+        _loaded = True
         try:
-            _planner = importlib.import_module(name).plan
+            from .planner import plan
+            _planner = plan
         except Exception:
-            print(f"planner {name} unavailable; using the starting policy", file=sys.stderr)
+            print("app.planner unavailable; using the starting policy", file=sys.stderr)
             traceback.print_exc()
             _planner = None
     return _planner

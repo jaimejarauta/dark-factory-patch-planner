@@ -20,7 +20,6 @@ add `-v exposure-data:/data`.
 |---|---|---|
 | `PORT` | `8080` | port to listen on |
 | `DATA_DIR` | `/data` | where the base document and the journal are kept |
-| `PLANNER` | unset | `b` selects `app/planner_b.py` (for planner measurements); unset uses `app/planner.py` |
 | `FSYNC` | `0` | `1` also flushes each journal line to the disk (survives a machine crash, slower) |
 
 ## Without Docker
@@ -50,7 +49,7 @@ python3.12 -m tests.load http://127.0.0.1:8080     # against a running service
 | `app/state.py` | state and operations; exposures opened and closed by scans and advisories |
 | `app/store.py` | durability: base document + append-only journal, replayed at start |
 | `app/planning.py` | calls the planner and enforces rules 3 and 4 of section 1 on its result |
-| `app/domain.py`, `app/planner*.py` | domain values and the plan policy (Builder B / bake-off) |
+| `app/domain.py`, `app/planner.py` | domain values and the plan policy (Builder B) |
 
 Durability: every accepted request (and every refusal under an `Idempotency-Key`) is
 appended to the journal before its response is sent; reset and import write a new base
