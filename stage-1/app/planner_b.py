@@ -13,9 +13,10 @@ How it chooses (to lower the quarter's loss, section 11):
   * A candidate is a (deployment, package) pair in today's windows where some newer
     release closes at least one open exposure. Each candidate gets one upgrade.
   * Its target is the newer release, among those that close an open exposure, with the
-    largest gain: the cost of the exposures the
-    version closes minus the cost of the exposures it would newly open (advisories whose
-    ranges contain the target but not the running version). Ties go to the newest version.
+    largest gain: the cost of the exposures the version closes minus the cost of the
+    exposures it would newly open (advisories whose ranges contain the target but not the
+    running version). Ties go to the oldest such
+    version, as in the section 14 policy (it beat the newest in tuning).
   * A cost is an exposure's weight summed over the next HORIZON days, starting today, so an
     exposure about to pass its fix-by day (x5) counts more than its weight today says.
     Exploited advisories count x10 as in the weight.
@@ -109,7 +110,7 @@ def plan(snapshot: Snapshot, day: int, slots: int) -> list[tuple[str, str, Versi
                 a = advisories[aid]
                 gain -= _cost(crit * a.severity * _exploit_scale(a, day),
                               day, fix_by_for(a.severity, day))
-            if best_version is None or gain >= best_gain:  # ascending: ties go to the newest
+            if best_version is None or gain > best_gain:  # ascending: ties go to the oldest
                 best_gain, best_version = gain, v
         if best_version is not None:
             scored.append((-best_gain, dep_id, pkg, best_version))
