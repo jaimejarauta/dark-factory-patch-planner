@@ -68,12 +68,6 @@ def write(seconds):
     assert st == 200, (st, b)
     st, b = req("POST", "/advisories/EARLY/exploited", {"day": 4}, "feed", "expl4")
     assert st == 200, (st, b)
-    hist = {}
-    for d in range(0, 5):
-        hist[d] = [req("GET", f"/exposures?limit=500&as_of={d}", None, "ops", None)[1].decode(),
-                   req("GET", f"/summary?as_of={d}", None, "ops", None)[1].decode()] + \
-                  [req("GET", f"/deployments/dd{i:03d}?as_of={d}", None, "ops", None)[1].decode() for i in (0, 1, 2, 299)]
-    json.dump(hist, open(STATE + ".asof.json", "w"))
     import concurrent.futures as cf
     with cf.ThreadPoolExecutor(16) as ex:
         rs = list(ex.map(lambda i: req("POST", "/releases", {"ecosystem": "heron", "package": "yk", "version": f"0.{i}", "day": 4}, "feed", uuid.uuid4().hex), range(400)))
@@ -81,6 +75,12 @@ def write(seconds):
     st, b = req("POST", "/advisories", {"advisory_id": "BASEADV", "package": "base", "ranges": [{"introduced": None, "fixed": "2.0.0"}],
                                         "severity": 95, "likelihood": 9, "day": 4}, "feed", "baseadv")
     assert st == 201, (st, b)
+    hist = {}
+    for d in range(0, 5):
+        hist[d] = [req("GET", f"/exposures?limit=500&as_of={d}", None, "ops", None)[1].decode(),
+                   req("GET", f"/summary?as_of={d}", None, "ops", None)[1].decode()] + \
+                  [req("GET", f"/deployments/dd{i:03d}?as_of={d}", None, "ops", None)[1].decode() for i in (0, 1, 2, 299)]
+    json.dump(hist, open(STATE + ".asof.json", "w"))
     out = open(STATE, "w")
     lock = threading.Lock()
     stop = time.time() + seconds

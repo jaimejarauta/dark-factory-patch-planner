@@ -226,8 +226,10 @@ class Model:
                 k = (dep, a)
                 if hold and k not in self.exp:
                     self.exp[k] = {"opened": d, "fix_by": fixby(A["sev"], d)}
+                    self._exp_n = getattr(self, "_exp_n", 0) + 1
                 elif not hold and k in self.exp:
                     del self.exp[k]
+                    self._exp_n = getattr(self, "_exp_n", 0) + 1
 
     def released(self, pkg, text):
         return K(pkg[0], text) in self.rel.get(pkg, {})
@@ -241,6 +243,7 @@ class Model:
         for q, i, f in (requires or []):
             rq.append(((pkg[0], q), None if i is None else K(pkg[0], i), None if f is None else K(pkg[0], f)))
         self.reqs.setdefault(pkg, {})[k] = rq
+        self._req_n += 1
         self.reqtext.setdefault(pkg, {})[k] = [{"package": q, "range": {"introduced": i, "fixed": f}} for q, i, f in (requires or [])]
         self.accept(d)
 
@@ -248,11 +251,45 @@ class Model:
         return {"ecosystem": pkg[0], "package": pkg[1], "version": self.rel[pkg][k], "day": d,
                 "requires": self.reqtext.get(pkg, {}).get(k, [])}
 
+    _req_n = 0
+
     def req_of(self, p, k):
         return self.reqs.get(p, {}).get(k, ())
 
     def via(self, dep, p, pk=None):
-        pk = pk if pk is not None else {q: kt[0] for q, kt in self.deps[dep]["pk"].items()}
+        if pk is None:
+            cur = self.deps[dep]["pk"]
+            state = tuple(sorted((q, kt[0]) for q, kt in cur.items()))
+            c = getattr(self, "_viac", None)
+            if c is None or c[0] is not self.reqs or c[1] != self._req_n:
+                c = self._viac = [self.reqs, self._req_n, {}]
+            hit = c[2].get(dep)
+            if hit is None or hit[0] != state:
+                hit = (state, self._via_all(dict(state)))
+                c[2][dep] = hit
+            return hit[1].get(p, [])
+        return self._via_all(pk).get(p, []) if p in pk else self._via_one(dep, p, pk)
+
+    def _via_all(self, pk):
+        edges = {q: {r for r, _, _ in self.req_of(q, k) if r in pk and r != q} for q, k in pk.items()}
+        required = set().union(*edges.values()) if edges else set()
+        out = {}
+        for t in pk:
+            if t in required:
+                continue
+            seen, st = {t}, [t]
+            while st:
+                x = st.pop()
+                for y in edges[x]:
+                    if y not in seen:
+                        seen.add(y)
+                        st.append(y)
+            for x in seen:
+                if x[0] == t[0]:
+                    out.setdefault(x, []).append(t[1])
+        return {x: sorted(v) for x, v in out.items()}
+
+    def _via_one(self, dep, p, pk):
         edges = {q: {r for r, _, _ in self.req_of(q, k) if r in pk and r != q} for q, k in pk.items()}
         required = set().union(*edges.values()) if edges else set()
         out = []
@@ -468,9 +505,13 @@ class Model:
         return out
 
     def _expidx(self):
+        c = getattr(self, "_expidx_c", None)
+        if c is not None and c[0] == getattr(self, "_exp_n", 0) and c[1] is self.exp:
+            return c[2]
         idx = {}
         for (dd, a) in self.exp:
             idx.setdefault(dd, []).append(a)
+        self._expidx_c = (getattr(self, "_exp_n", 0), self.exp, idx)
         return idx
 
     @staticmethod
