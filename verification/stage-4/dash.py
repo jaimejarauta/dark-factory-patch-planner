@@ -75,6 +75,8 @@ def build(empty=False):
                                        "severity": 100, "likelihood": 1000, "day": 2}, FEED)[0] == 201
     assert api("POST", "/advisories/W0/exploited", {"day": 3}, FEED)[0] == 200
     assert api("POST", "/releases", {"package": "tick", "version": "1.0.0", "day": 20}, FEED)[0] == 201  # plain P* overdue (fix_by 9)
+    # stage 4: one accepted exposure (not overdue while accepted; the dashboard must still follow the API)
+    assert api("POST", "/acceptances", {"deployment_id": deps[0]["deployment_id"], "advisory_id": "P0", "until": 40, "day": 20}, OPS)[0] == 201
 
 
 def expected(eco):
