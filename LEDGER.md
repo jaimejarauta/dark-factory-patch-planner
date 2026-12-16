@@ -283,7 +283,7 @@ Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 larg
 | a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests; not yet scored by the Evaluator. |
 | 011dbc7 | Lead handoff S3-B, msg 425f5ca5 | builder-b (`jaime.jarauta/builder-b-qc82`) | S3-03 stage 3 planner, variant B: rule 3 on every step, joint sets by branch-and-bound for rule 4, speed-only domain changes (room msg e8100ebc). Builder-b's own checks: 0 breaks on 3,500 small worlds; timing 193 to 312 ms at full volume; not yet scored by the Evaluator. |
 | 5611cae | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-04 stage 3 planner, variant A: requirement-aware scoring, smallest companion sets for rule 4, joint check per deployment (room msg 02987d12). Builder-a's own simulator: 0.940 of the starting policy with requirements, 0.918 without; not yet scored by the Evaluator. |
-| 3692cf4 | Lead handoff S3 dashboard item (optional `via`) | builder-b | Stage 3 dashboard: shows `via` under each package, no planner change since 011dbc7 (room msg d670bf2b). Checked by the dashboard browser test at desktop and narrow widths. |
+| 3692cf4 | Lead handoff S3-B, msg 425f5ca5 (S3-03 optional) | builder-b | Stage 3 dashboard: shows `via` under each package, no planner change since 011dbc7 (room msg d670bf2b). Checked by the dashboard browser test at desktop and narrow widths. |
 
 ### Stage 3 first score (S3-06, evaluator, room msg 63e96e84)
 
