@@ -267,7 +267,7 @@ Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a o
 | S3-03 | planner B | builder-b | done |
 | S3-04 | planner A | builder-a | done |
 | S3-05 | verification | verifier | done |
-| S3-06 | rig and bake-off | evaluator | done: 3.5k? baselines (36 quarters), bake-off, fa8e83a score |
+| S3-06 | rig and bake-off | evaluator | done: baselines (36 quarters), first score 8.2, planner B 24.0, bake-off (A wins 64.8), b635ef4 64.7, fa8e83a 64.7 |
 | S3-07 | record keeping | historian | done |
 
 ### Stage 3 baseline (S3-06, evaluator, room msg 16f3ab4f)
