@@ -348,7 +348,11 @@ In-process, the same 30 fresh default quarters: mean **64.7** (previous 64.7 at 
 
 Known limits, in the register: K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a); K2, several concurrent heavy plans on about 180k-exposure worlds.
 
-### Stage 3 close (historian, 2026-12-16)
+#### Stage 3 final HTTP confirmation of fa8e83a (evaluator, room msg 9971d8dd)
+
+At 2 vCPU / 3 GiB over HTTP, fresh seeds 2032188 and 7671532, all three profiles. Mean **61.8** on these six new quarters (in-process mean on 30 quarters: 64.7). Seed 2032188: standard 49.5, shared 63.7, staggered 67.4. Seed 7671532: standard 54.3, shared 67.1, staggered 68.8. Every quarter passed the rule checks and the audit, with zero plan-budget cut-offs in 540 planned days. Worst latency 232 ms (POST /plans). The gap from 64.7 is seed-to-seed spread, not a regression; no veto. The planner cuts quarter loss against the stage 3 starting policy by about 56% (standard), 68% (shared) and 69% (staggered).
+
+## Stage 3 close (historian, 2026-12-16)
 
 - **Accepted:** final revision `fa8e83a`. Verifier ACCEPT (msg ccf25600, 03:04 CET); Evaluator 64.7, no veto (msg 6c01f292); shipped suite isolated PASS; stage-1/ and stage-2/ unchanged since 731556a. The Lead's close message (msg 60e3f24d) asked for this record now; its formal close time is the Lead's to post.
 - **Known limits, in the register:** K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a). K2, several concurrent heavy plans on about 180k-exposure worlds.
