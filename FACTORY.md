@@ -40,7 +40,7 @@ Bake-offs were decided on measured loss. Stage 4: planner B, failed-upgrade vari
 
 ## Lessons
 
-See `LESSONS.md`. Four rules so far, from the rejections above: score every revision on inputs the builder did not tune against; reject unsupported protocol versions with a client error, not a server error; size a time budget from measurements at the real limit; do not let a time budget switch to a weaker answer under load.
+See `LESSONS.md`. Five rules so far, from the rejections above: score every revision on inputs the builder did not tune against; reject unsupported protocol versions with a client error, not a server error; size a time budget from measurements at the real limit; do not let a time budget switch to a weaker answer under load. Time reads at the full accumulated history, after the last write, under parallel load.
 
 ## Time and spend per stage
 
