@@ -12,6 +12,7 @@ import json
 import os
 import re
 import threading
+import time
 from typing import Callable, Optional
 from urllib.parse import parse_qs, unquote
 
@@ -236,8 +237,9 @@ class Service:
         elif check:
             getattr(st, check)(*([args[0]] if with_id else []), a)
         if name == "plan":
+            start = time.perf_counter()
             snap = st.snapshot(a["day"])
-            ups = planning.make_plan(snap, a["day"], a["slots"])
+            ups = planning.make_plan(snap, a["day"], a["slots"], start=start)
             upgrades = [[d, p[0], p[1], format_version(v)] for d, p, v in ups]
             out = st.apply_plan({"day": a["day"], "slots": a["slots"], "upgrades": upgrades})
             return 201, out, {"upgrades": upgrades}

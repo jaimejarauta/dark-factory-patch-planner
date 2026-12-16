@@ -28,6 +28,7 @@ add `-v exposure-data:/data`.
 | `DATA_DIR` | `/data` | where the base document and the journal are kept |
 | `FSYNC` | `0` | `1` also flushes each journal line to the disk (survives a machine crash, slower) |
 | `PLAN_SECONDS` | `0.6` | time one plan aims to take, planner and guard together. The planner scores for up to 60% of it, less a reserve for the guard of 1.5 µs per open exposure; a day whose scoring cannot finish by then (judged from its progress) is planned by the starting policy. Searches for sets of upgrades get at least 60 ms. A plan is always valid for rule 3 |
+| `HARD_SECONDS` | `0.75` | a plan request adds no upgrade after this long from its start (the plan keeps rules 1 to 3; rule 4 may then be left short), so it answers well inside the 1 s limit |
 | `GUARD_SET_SECONDS` | `0.3` | set-search time when the guard runs on its own (tests) |
 
 ## Without Docker

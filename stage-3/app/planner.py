@@ -294,13 +294,13 @@ GROUP_SAMPLE = 12
 def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
     """The plan: A's scored upgrades and sets, repaired and filled by the service's guard
     (app/planning.py), or the guard's starting policy when that gains more. Searches stop
-    by `deadline` (perf_counter seconds; default PLAN_SECONDS from now)."""
+    by `deadline` (perf_counter seconds; default 80% of PLAN_SECONDS from now)."""
     if slots <= 0:
         return []
     from app import planning
     start = time.perf_counter()
     if deadline is None:
-        deadline = start + planning.PLAN_SECONDS
+        deadline = start + planning.PLAN_SECONDS * 0.8   # as make_plan gives it
     span = max(0.0, deadline - start)
     # the guard's repair after scoring takes time in step with the day's open exposures
     reserve = GUARD_SECONDS_PER_EXPOSURE * len(snapshot.exposures)

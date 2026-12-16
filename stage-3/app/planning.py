@@ -53,6 +53,10 @@ SET_SECONDS = float(os.environ.get("GUARD_SET_SECONDS", "0.3"))
 # most of it, the guard what is left (at least 50 ms)
 PLAN_SECONDS = float(os.environ.get("PLAN_SECONDS", "0.6"))
 SET_MIN_SECONDS = 0.06
+# a plan request stops adding upgrades this long after it started, whatever is left: the
+# plan keeps rules 1 to 3 and the request answers well inside the 1 s limit
+HARD_SECONDS = float(os.environ.get("HARD_SECONDS", "0.75"))
+_hard = None   # perf_counter time at which the current plan request stops adding upgrades
 
 
 def _load():
@@ -69,20 +73,29 @@ def _load():
     return _planner
 
 
-def make_plan(snap: Snapshot, day: int, slots: int) -> list:
-    start = time.perf_counter()
+def make_plan(snap: Snapshot, day: int, slots: int, start=None) -> list:
+    """The plan for the day. `start` is when the request began (perf_counter seconds;
+    default now): the planner aims to finish by start + PLAN_SECONDS, and no upgrade is
+    added after start + HARD_SECONDS."""
+    global _hard
+    if start is None:
+        start = time.perf_counter()
     end = start + PLAN_SECONDS
-    proposal = []
-    plan = _load()
-    if plan is not None:
-        try:
-            proposal = list(plan(snap, day, slots, deadline=start + PLAN_SECONDS * 0.8))
-        except Exception:
-            print("planner raised; using the starting policy", file=sys.stderr)
-            traceback.print_exc()
-            proposal = []
-    return enforce(snap, day, slots, proposal,
-                   deadline=max(end, time.perf_counter() + 0.05))
+    _hard = start + HARD_SECONDS
+    try:
+        proposal = []
+        plan = _load()
+        if plan is not None:
+            try:
+                proposal = list(plan(snap, day, slots, deadline=start + PLAN_SECONDS * 0.8))
+            except Exception:
+                print("planner raised; using the starting policy", file=sys.stderr)
+                traceback.print_exc()
+                proposal = []
+        return enforce(snap, day, slots, proposal,
+                       deadline=max(end, time.perf_counter() + 0.05))
+    finally:
+        _hard = None
 
 
 def shares_slots(pkg) -> bool:
@@ -320,6 +333,8 @@ class _Guard:
         self.deadline = time.perf_counter() + SET_SECONDS if deadline is None else deadline
         self.out_of_time = False
         self.set_start = None
+        self.hard = _hard
+        self.stopped = False   # the hard stop came: add nothing more
         self._dom_cache = {}
         self.m = masks_for(snap)
         self._group_cache = {}
@@ -473,7 +488,11 @@ class _Guard:
     def fill(self) -> int:
         snap, day, plan = self.snap, self.day, self.plan
         cands = []
-        for e in snap.exposures:
+        hard = self.hard
+        for k, e in enumerate(snap.exposures):
+            if hard is not None and not k & 4095 and time.perf_counter() > hard:
+                self._stop()
+                return 0
             if (e.deployment_id, e.package) in plan.taken:
                 continue
             d = _eligible(snap, day, e.deployment_id)
@@ -514,8 +533,10 @@ class _Guard:
             while True:
                 got = self._walk()
                 added += got
-                if not got:
+                if not got or self.stopped:
                     break
+            if self.stopped:
+                break
             got = self._add_a_set()
             if not got:
                 break
@@ -641,7 +662,13 @@ class _Guard:
         self.walk_dirty = set()
         self._heap, self._in_heap, self._pos = heap, set(heap), -1
         added = 0
+        hard = self.hard
+        count = 0
         while heap:
+            count += 1
+            if hard is not None and not count & 127 and time.perf_counter() > hard:
+                self._stop()
+                break
             i = heapq.heappop(heap)
             self._in_heap.discard(i)
             self._pos = i
@@ -655,6 +682,11 @@ class _Guard:
         self._heap = None
         return added
 
+    def _stop(self) -> None:
+        if not self.stopped:
+            self.stopped = True
+            print("plan: hard stop; the plan keeps what it has", file=sys.stderr)
+
     def _add_a_set(self) -> int:
         """The first candidate (in list order) that some allowed set of upgrades of its
         deployment closes gets such a set with the fewest upgrades."""
@@ -667,6 +699,8 @@ class _Guard:
             # the set phase gets SET_MIN_SECONDS even when the walks used up the deadline
             self.set_start = time.perf_counter()
             self.deadline = max(self.deadline, self.set_start + SET_MIN_SECONDS)
+            if self.hard is not None:
+                self.deadline = min(self.deadline, self.hard)
         while heap:
             if time.perf_counter() > self.deadline:
                 if not self.out_of_time:
