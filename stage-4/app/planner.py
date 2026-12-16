@@ -1,4 +1,9 @@
-"""Patch plan policy for stage 3 (variant A, chosen in the stage 3 bake-off).
+"""Patch plan policy for stages 3 and 4 (variant A, chosen in the stage 3 bake-off).
+
+Stage 4: exposures accepted on the plan's day (accepted_until >= day) are left out before
+anything else, as the starting policy and rule 4 leave them out. Amendments, withdrawals and
+late exploits need nothing here: the snapshot carries each advisory's current ranges and
+severity, exploited_day (the `since` day when given) and fix_by by the current severity.
 
 plan(snapshot, day, slots) is pure and deterministic. It is the stage 2 variant A (expected
 cost over a short horizon, segments of identical advisory membership, plain upgrades and
@@ -26,6 +31,7 @@ from __future__ import annotations
 import heapq
 import sys
 import time
+from dataclasses import replace
 from bisect import bisect_left, bisect_right
 
 from app.domain import (Advisory, Snapshot, Version, fix_by_for, in_ranges, in_windows,
@@ -308,6 +314,13 @@ def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
         return []
     from app import planning
     start = time.perf_counter()
+    # stage 4: an exposure accepted on the plan's day weighs 0 that day, rule 4 does not
+    # count it and the starting policy leaves it off the list, so it is not planned for
+    if any(e.accepted_until is not None and e.accepted_until >= day
+           for e in snapshot.exposures):
+        snapshot = replace(snapshot, exposures=[
+            e for e in snapshot.exposures
+            if e.accepted_until is None or e.accepted_until < day])
     if deadline is None:
         deadline = start + planning.PLAN_SECONDS * 0.8   # as make_plan gives it
     span = max(0.0, deadline - start)

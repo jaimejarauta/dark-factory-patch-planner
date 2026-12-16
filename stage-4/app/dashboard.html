@@ -94,6 +94,7 @@
   .pill.open { color: var(--open); background: var(--open-bg); }
   .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
   .via { display: block; font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+  .accepted { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .loading-bar { height: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 200% 100%; animation: slide 1s linear infinite; }
   @keyframes slide { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .loading-bar { animation: none; background: var(--accent); opacity: .5; } }
@@ -280,6 +281,11 @@
     return "via " + names.join(", ");
   }
 
+  // Stage 4 accepted risk: the last day the exposure stays accepted, or nothing.
+  function acceptedText(e) {
+    return typeof e.accepted_until === "number" ? "accepted until day " + e.accepted_until : "";
+  }
+
   function renderExposures(list, hasMore) {
     while (rows.firstChild) rows.removeChild(rows.firstChild);
     var eco = ecoSelect.value;
@@ -317,6 +323,14 @@
       pill.setAttribute("data-testid", id + "-state");
       pill.textContent = st;
       stateTd.appendChild(pill);
+      var accepted = acceptedText(e);
+      if (accepted) {
+        var acc = document.createElement("span");
+        acc.className = "accepted";
+        acc.setAttribute("data-testid", id + "-accepted");
+        acc.textContent = accepted;
+        stateTd.appendChild(acc);
+      }
       tr.appendChild(stateTd);
 
       rows.appendChild(tr);

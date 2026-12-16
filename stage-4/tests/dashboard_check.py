@@ -61,6 +61,12 @@ def check_rows(page, want):
         shown = page.get_by_test_id(f"{rid}-via")
         got_via = shown.inner_text().strip() if shown.count() else None
         assert got_via == want_via, (rid, got_via, want_via)
+        # Stage 4 accepted risk, under the state; nothing when accepted_until is null.
+        until = e.get("accepted_until")
+        want_acc = None if until is None else f"accepted until day {until}"
+        shown = page.get_by_test_id(f"{rid}-accepted")
+        got_acc = shown.inner_text().strip() if shown.count() else None
+        assert got_acc == want_acc, (rid, got_acc, want_acc)
 
 
 def main(argv):
@@ -144,12 +150,13 @@ def main(argv):
 
             # `via` cases the demo fleet does not have (the answer is replaced): a package no
             # top-level package reaches (a requirement cycle), two top-level packages, and an
-            # answer without `via` (a stage-2 record).
+            # answer without `via` (a stage-2 record). Stage 4: two rows accepted until a day.
             fake = [dict(deployment_id="d1", advisory_id=f"A{i}", ecosystem="plain", package=p,
                          version="1.0.0", fix_by=30, exploited=False, overdue=False, **extra)
-                    for i, (p, extra) in enumerate((("libz", {"via": []}),
-                                                    ("libz", {"via": ["api", "worker"]}),
-                                                    ("libz", {})))]
+                    for i, (p, extra) in enumerate((("libz", {"via": [], "accepted_until": 40}),
+                                                    ("libz", {"via": ["api", "worker"],
+                                                              "accepted_until": None}),
+                                                    ("libz", {"accepted_until": 7})))]
             page.route("**/exposures?*ecosystem=plain*", lambda route: route.fulfill(
                 status=200, content_type="application/json",
                 body=json.dumps({"exposures": fake, "has_more": False})))
