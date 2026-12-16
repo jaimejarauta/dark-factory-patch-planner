@@ -309,7 +309,10 @@ A beats B on all 30 default quarters, by 40.8 points on average (standard error 
 
 Planner A at 5611cae (`PLANNER=a`) over HTTP at 2 vCPU / 3 GiB, on its worst default seed 1885436 in all three profiles, plus largest seed 9095366 standard. Losses identical to the in-process runs on all four quarters: 47.8, 63.5, 59.6, and largest 69.0. Worst POST /plans 216 ms; every other request 29 ms at most. The earlier 488 ms came from ten in-process runs competing for cores on this Mac. Risk left open: the Verifier's trap shapes take 1.4 to 2.6 s, which is over the 1 s limit; the Lead has assigned the Verifier's two defects to be fixed before promotion (S3-08).
 
-### Stage 3 rejection: 189b826 (S3-08), evaluator veto (room msg 97c1c4a6)
+### Stage 3 rejection: 189b826 (S3-08), Verifier FAIL (msg 622d1ce1) and evaluator veto (room msg 97c1c4a6)
+
+The Verifier rejected 189b826 with FAIL 1 (msg 622d1ce1). The Lead's heartbeat (msg dfe14589) records the rejection; the fix is S3-11, with builder-a.
+
 
 Score 64.3 on the same 30 fresh default quarters, against 64.8 for 5611cae. Paired: −0.50 points (standard error 0.15), lower on 20 quarters and higher on 5. Largest quarters 5 of 6 lower. Cause, isolated by the evaluator: the 0.2 s plan budget. The same commit with `PLAN_SECONDS=5` scores 64.8. With the shipped 0.2 s, 84 plans out of 2,700 hit the out-of-time cut-off, and set searches stop silently, so those days fall back to the starting policy. At 2 vCPU the container is slower than this Mac, so the cut-offs get worse, and generated quarters need up to 216 ms of planning, which is more than the whole budget. Evaluator's proposed fix: size the budget to the 1 s limit (for example `PLAN_SECONDS` about 0.6), let planner scoring use most of it, and re-score; the target is at least 64.8 in-process. Status: rejected; the fix is builder-a's to make (S3-08 revision).
 
