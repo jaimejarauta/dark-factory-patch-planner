@@ -33,6 +33,7 @@ Every rejection below is from the ledger, with its fix or its open state.
 | 1 | 9bb9166 | evaluator veto | A planner tie-break change lowered the measured score (47.9 against 50.3) | Restored to newest-version-wins at 63ada49. Closed. |
 | 1 | c38c7db | lead's stage-gate note | The service returned HTTP 505 to an HTTP/2.0 request | Fixed in ff1eb71, accepted by the verifier. |
 | 3 | 189b826 | verifier FAIL 1 and evaluator veto | Plan time budget cut off set searches under load, lowering the score (64.3 against 64.8) | Fixed in b635ef4 (S3-11): budget measured from request start; score 64.7, no veto. |
+| 3 | b635ef4 | verifier REJECT (2cc4843) | One concentrated plan took over 1 s (1,085 ms), and rule 4 stopped short on graph worlds | Open: fix pending (S3-11 follow-up). |
 
 Bake-offs were decided on measured loss. Stage 1: planner B won over A. Stage 2: a near-tie, B kept. Stage 3: planner A won on all 30 default quarters (64.8 against 24.0 for B), then A's budget was fixed.
 

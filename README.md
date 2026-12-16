@@ -50,5 +50,5 @@ Stage 2 and stage 3 also have a dashboard at `/dashboard`, needing an ops token.
 
 - Stage 1: closed at 00:12 CET (2026-12-16) on 4a3a16d. Verifier accepted; HTTP score 57.7.
 - Stage 2: closed at 00:46 CET (2026-12-16) on 731556a. Verifier accepted; HTTP score 65.7.
-- Stage 3: in progress. Candidate b635ef4 has an in-process score of 64.7 and HTTP cut-offs down to 2 in 1,080 planned days. The Verifier's quiet-machine timing run is pending.
+- Stage 3: in progress. Candidate b635ef4 scored 64.7 in-process and had HTTP cut-offs down to 2 in 1,080 planned days, but the Verifier rejected it (2cc4843): one concentrated plan over 1 s, and rule 4 short on graph worlds. A fix is pending.
 - Stage 4: not started.
