@@ -348,6 +348,37 @@ In-process, the same 30 fresh default quarters: mean **64.7** (previous 64.7 at 
 
 Known limits, in the register: K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a); K2, several concurrent heavy plans on about 180k-exposure worlds.
 
+### Stage 3 close (historian, 2026-12-16)
+
+- **Accepted:** final revision `fa8e83a`. Verifier ACCEPT (msg ccf25600, 03:04 CET); Evaluator 64.7, no veto (msg 6c01f292); shipped suite isolated PASS; stage-1/ and stage-2/ unchanged since 731556a. The Lead's close message (msg 60e3f24d) asked for this record now; its formal close time is the Lead's to post.
+- **Known limits, in the register:** K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a). K2, several concurrent heavy plans on about 180k-exposure worlds.
+- **Usage:** `usage.json` refreshed with the six-seat excludes, 6 sessions (commit recorded with this close).
+- **Board task states, as of the close.** The board showed every task as Pending. The actual states, from this ledger:
+
+| Task | Item | Actual state |
+|---|---|---|
+| #1 to #7 | S1-01 to S1-07 | done (stage 1 closed 00:12 CET) |
+| #8 | S1-08, restore tie-break | done: 63ada49 |
+| #9 | S1-09, retire A and review B | not confirmed in this record |
+| #10 | S1-10, close out planner | done: cfb127c, 4a3a16d |
+| #11 to #18 | S2-01 to S2-08 | done (stage 2 closed 00:46 CET) |
+| #19 | S2-09, retire A and review dashboard | done: 3c8d3fa (A retired) |
+| #20 | S2-10, planner speed | done: 63aad65, fda147b, e349a4a |
+| #21 | S3-01, stage 3 service | done: a695675, then fa8e83a accepted |
+| #22 | S3-02, dependency domain | done: 0c2172d |
+| #23 | S3-03, planner B | done: 011dbc7 (not kept) |
+| #24 | S3-04, planner A | done: 5611cae (kept as the planner) |
+| #25 | S3-05, stage 3 verification | done: 3312484, fa8e83a ACCEPT |
+| #26 | S3-06, rig and bake-off | done: baselines, scores, bake-off, fa8e83a score |
+| #27 | S3-07, stage 3 record | done (this record) |
+| #28 | S3-08, promote planner A | done: 189b826, then superseded by fa8e83a |
+| #29 | S3-09, review winning planner | not confirmed in this record |
+| #30 | S3-10, joint-set search | done: 8e05d06 |
+| #31 | S3-11, budget to the limit | done: b635ef4 (rejected, FAIL 1), superseded |
+| #32 | S3-12, concentrated timing | done: fa8e83a, accepted |
+
+Tasks #9 and #29 are not confirmed in this record, since I have no review message for them; the Lead should close or mark them. The board's Pending statuses belong to the Lead and the seats, so I have not changed them.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
