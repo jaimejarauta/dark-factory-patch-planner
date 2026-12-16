@@ -405,6 +405,12 @@ The reference starting policy for stage 4 is built (`checks/eval-s4/`). It passe
 
 Starting-policy loss on default quarters: standard 134M to 356M; shared 198M to 514M; staggered 197M to 477M; interrupted 221M to 550M. Largest quarters 913M to 2,087M. Scoring of ef4bcab and f5999c4 is running; the split of loss from failed upgrades and expiring acceptances is to follow.
 
+### Stage 4 score of ef4bcab (evaluator, room msg 20105801)
+
+First stage 4 revision scored (f5999c4 skipped, as the Lead asked). In-process, the service's own code, 40 fresh default quarters (10 seeds × 4 profiles): mean **55.6**. By profile: standard 52.1, shared 58.0, staggered 61.7, interrupted 50.5. Largest quarters 51.1 to 69.1. Zero of 48 quarters broke a rule, including the audit of late scans, `known` reads and acceptances. Worst POST /plans 393 ms with four runs in parallel; 37 out-of-time cut-offs in 4,320 plans came from that contention. No veto.
+
+Where the loss comes from, over 12 quarters (2,394M loss): expiring acceptances 0.2% (4M), not worth a change; failed upgrades 7.7% (185M), 4 to 6% in the first three profiles and 13.1% in `interrupted`, where 25.8% of planned upgrades fail because whole teams are unavailable for days. Possible gain noted by the Evaluator: leave a team out for a few days after its planned upgrades make no change, so those slots go to teams that will carry them out. Worth a bake-off candidate if a builder has time.
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
