@@ -53,14 +53,26 @@ def build(empty=False):
     pk = {"plain": ("libz", "1.0.0"), "wren": ("libw", "1.0.0-rc.1"), "heron": ("libh", "2.0"), "crane": ("libc", "1:1.2-3")}
     for e, (n, v) in pk.items():
         assert api("POST", "/releases", {"ecosystem": e, "package": n, "version": v, "day": 0}, FEED)[0] == 201
+    # stage 3: requirements, so via is non-trivial: apiw requires libw on even deployments; cyca/cycb form a cycle on dep:00..dep:02
+    assert api("POST", "/releases", {"ecosystem": "wren", "package": "apiw", "version": "1.0.0", "day": 0,
+                                     "requires": [{"package": "libw", "range": {"introduced": None, "fixed": None}}]}, FEED)[0] == 201
+    for a, b in (("cyca", "cycb"), ("cycb", "cyca")):
+        assert api("POST", "/releases", {"package": a, "version": "1.0.0", "day": 0,
+                                         "requires": [{"package": b, "range": {"introduced": None, "fixed": None}}]}, FEED)[0] == 201
     for i, d in enumerate(deps):
         pkgs = [{"ecosystem": e, "package": n, "version": (v if not (e == "heron" and i % 2) else "2.0.0")} for e, (n, v) in pk.items()]
+        if i % 2 == 0:
+            pkgs.append({"ecosystem": "wren", "package": "apiw", "version": "1.0.0"})
+        if i < 3:
+            pkgs += [{"package": "cyca", "version": "1.0.0"}, {"package": "cycb", "version": "1.0.0"}]
         assert api("POST", f"/deployments/{d['deployment_id']}/scans", {"day": 1, "packages": pkgs}, SCAN)[0] == 200
     sev = {"plain": 95, "wren": 50, "heron": 75, "crane": 20}
     for e, (n, v) in pk.items():
         for j in range(2):
             assert api("POST", "/advisories", {"advisory_id": f"{e[0].upper()}{j}", "ecosystem": e, "package": n,
                                                "ranges": [{"introduced": None, "fixed": None}], "severity": sev[e], "likelihood": 10, "day": 2}, FEED)[0] == 201
+    assert api("POST", "/advisories", {"advisory_id": "CYC", "package": "cyca", "ranges": [{"introduced": None, "fixed": None}],
+                                       "severity": 100, "likelihood": 1000, "day": 2}, FEED)[0] == 201
     assert api("POST", "/advisories/W0/exploited", {"day": 3}, FEED)[0] == 200
     assert api("POST", "/releases", {"package": "tick", "version": "1.0.0", "day": 20}, FEED)[0] == 201  # plain P* overdue (fix_by 9)
 
@@ -113,6 +125,22 @@ def assert_fleet(page, tag, eco):
             if t != val:
                 bad.append((b + suf, t, val))
     check(f"{tag}: every row's package, version, due and state", not bad, bad[:4])
+    vbad, vseen = [], 0
+    for x in want:
+        if "via" not in x:
+            continue
+        loc = page.locator(f'[data-testid="exposure-{x["deployment_id"]}/{x["advisory_id"]}-via"]')
+        t = loc.first.inner_text().strip() if loc.count() and loc.first.is_visible() else ""
+        if x["via"] == [x["package"]]:
+            ok = t == ""
+        elif x["via"]:
+            ok = all(v in t for v in x["via"])
+        else:
+            ok = t != ""
+        vseen += bool(t)
+        if not ok:
+            vbad.append((x["deployment_id"], x["advisory_id"], x["via"], t))
+    print(("PASS" if not vbad else "WARN") + f" {tag}: via line (optional) agrees with via on every row ({vseen} rows show one) {vbad[:3]}")
     check(f"{tag}: dashboard-error hidden", not visible(page, "dashboard-error"))
 
 

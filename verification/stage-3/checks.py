@@ -3071,13 +3071,117 @@ def sec_graphs():
     chain_world("crane", 10, 300, "chain-crane-10x300")
 
 
+def trap_world(k, B, label, secret=None, slots_seq=None):
+    """rule 4 attack: one closing set exists, deep in a search tree.
+    t00..t{k-1} run at 1.0.0; t_j 2.0.i requires t_{j+1} in [2.0.(2i mod B), +2) (two choices per level);
+    at the leaf only 2.0.<secret> is usable: odd leaves are yanked, other even leaves require ghost >= 9.0.0 (never released).
+    r00 runs 1.0.0 requiring t00 < 2.0.0; r00 2.0.i requires t00 in [2.0.i, 2.0.(i+1)), so it must move with t00.
+    The advisory on t00 is closed only by moving all k+1 packages together (k+1 slots when every deployment shares the path)."""
+    rnd = random.Random(k * 1000 + B)
+    s = secret if secret is not None else 2 * rnd.randrange(B // 2)
+    teams = [f"team-{i:02d}" for i in range(20)]
+    deps = [(f"dep-{i:03d}", teams[i % 20], rnd.randint(1, 5), ALLW) for i in range(300)]
+    w = World(deps, teams=teams)
+    t = [("plain", f"t{j:02d}") for j in range(k)]
+    R, G = ("plain", "r00"), ("plain", "ghost")
+    v = lambda i: f"2.0.{i}"  # noqa: E731
+    items = [(G, "1.0.0", []), (R, "1.0.0", [("t00", None, "2.0.0")])]
+    for j, p in enumerate(t):
+        items.append((p, "1.0.0", []))
+        for i in range(B):
+            if j + 1 < k:
+                a = (2 * i) % B
+                req = [(t[j + 1][1], v(a), v(a + 2) if a + 2 < B else None)]
+            elif i == s or i % 2:
+                req = []
+            else:
+                req = [("ghost", "9.0.0", None)]
+            items.append((p, v(i), req))
+    for i in range(B):
+        items.append((R, v(i), [("t00", v(i), v(i + 1) if i + 1 < B else None)]))
+    rnd.shuffle(items)
+    timing = {}
+    with ThreadPoolExecutor(16) as ex:
+        rs = list(ex.map(lambda it: call("POST", "/releases", {"package": it[0][1], "version": it[1], "day": 0, "requires": rq(*it[2])},
+                                         w.tok["feed"], nk()), items))
+    for (p, ver, req), r in zip(items, rs):
+        timing.setdefault("release", []).append(r.el)
+        if r.status != 201:
+            check(f"{label} release", False, r)
+        w.m.add_release(p, ver, 0, req)
+    for i in range(1, B, 2):
+        if i != s:
+            r = call("POST", "/yanks", {"package": t[-1][1], "version": v(i), "day": 0}, w.tok["feed"], nk())
+            timing.setdefault("yank", []).append(r.el)
+            if r.status != 200:
+                check(f"{label} yank", False, r)
+            w.m.do_yank(t[-1], v(i), 0)
+    pk = {p: "1.0.0" for p in t + [R, G]}
+    with ThreadPoolExecutor(16) as ex:
+        rs = list(ex.map(lambda dep: call("POST", f"/deployments/{dep}/scans", {"day": 1, "packages": [{"package": p[1], "version": "1.0.0"} for p in pk]},
+                                          w.tok["scanner"], nk()), [d[0] for d in deps]))
+    for (dep, *_), r in zip(deps, rs):
+        timing.setdefault("scan", []).append(r.el)
+        w.m.scan(dep, pk, 1)
+    w.advisory("TRAP", t[0], [(None, "2.0.0")], 90, 9, 2, name=f"{label} advisory")
+    # the forced set: t_{k-1}=s, t_{j}=i with s's ancestors; r00 = t00's index
+    idx = [None] * k
+    idx[k - 1] = s
+    for j in range(k - 2, -1, -1):
+        c = [i for i in range(B) if (2 * i) % B in (idx[j + 1] - idx[j + 1] % 2,)]
+        idx[j] = c[0]
+    want_set = {t[j]: K("plain", v(idx[j])) for j in range(k)}
+    want_set[R] = K("plain", v(idx[0]))
+    ok_known = not w.m.req_violations("dep-000", want_set)
+    check(f"{label}: oracle self-check, the constructed set (t00 at 2.0.{idx[0]} ... leaf 2.0.{s}, r00) satisfies rule 3", ok_known)
+    seq = slots_seq or [(3, k), (4, k + 1)]
+    for d, slots in seq:
+        r = call("POST", "/plans", {"day": d, "slots": slots}, w.tok["ops"], nk())
+        timing.setdefault("plan", []).append(r.el)
+        if not check(f"{label} d{d} slots={slots} plan 201 within 1 s ({r.el * 1000:.0f} ms)", r.status == 201 and r.el < 1.0, r):
+            continue
+        w.m.accept(d)
+        ups = r.json["plan"]["upgrades"]
+        by = {}
+        for u in ups:
+            by.setdefault(u["deployment_id"], {})[(u["ecosystem"], u["package"])] = K(u["ecosystem"], u["version"])
+        keys = [((u["ecosystem"], u["package"]), K(u["ecosystem"], u["version"])) for u in ups]
+        used = Model.slots_used(keys)
+        bad3 = [dep for dep, ex_ in by.items() if w.m.req_violations(dep, ex_)]
+        check(f"{label} d{d} slots={slots}: rule 3 holds on every deployment ({len(ups)} upgrades, {used} slots)", not bad3, bad3[:3])
+        if slots >= k + 1:
+            closed = sum(1 for dep, *_ in deps if t[0] in by.get(dep, {}))
+            # rule 4: while slots remain, the known set (k+1 slots, shared groups cost nothing extra) must be added
+            open_left = [dep for dep, *_ in deps if t[0] not in by.get(dep, {})]
+            used_sets = [want_set] + [dict(x) for x in {tuple(sorted(x.items())) for x in by.values() if t[0] in x}]
+            free_ok = [dep for dep in open_left if any(w.m._set_ok(dep, by.get(dep, {}), st, slots, keys) for st in used_sets)]
+            check(f"{label} d{d} slots={slots}: rule 4, a closing set exists, so the exposure on t00 must be closed "
+                  f"({closed}/300 closed, used {used} of {slots} slots)", not free_ok, (len(free_ok), free_ok[:3]))
+        else:
+            check(f"{label} d{d} slots={slots}: fewer slots than the only closing set needs, nothing closes t00",
+                  not any(t[0] in x for x in by.values()), (used, len(ups)))
+        if slots >= k + 1:
+            w.m.carry_out(d, ups)
+    timing_report(label, timing)
+    slow = {kk: max(x) for kk, x in timing.items() if max(x) > 1.0}
+    check(f"{label}: every request within 1 s", not slow, slow)
+
+
+def sec_traps():
+    trap_world(6, 16, "trap-6x16")
+    trap_world(12, 64, "trap-12x64")
+    trap_world(20, 64, "trap-20x64", secret=62)
+    trap_world(28, 64, "trap-28x64")
+    trap_world(28, 100, "trap-28x100", secret=0, slots_seq=[(3, 28), (4, 1000)])
+
+
 SECTIONS = [("health", sec_health), ("reset", sec_reset), ("auth", sec_auth), ("order", sec_order), ("values", sec_values),
             ("windows", sec_windows_record), ("exposures", sec_exposures), ("plans", sec_plans), ("days", sec_days),
             ("idem", sec_idem), ("tokens", sec_tokens), ("transfer", sec_transfer), ("malformed", sec_malformed),
             ("parallel", sec_parallel), ("ecosystems", sec_ecosystems), ("order2", sec_order2), ("slots", sec_slots),
             ("yanks", sec_yanks), ("freezes", sec_freezes), ("s2input", sec_stage2_auth_and_input), ("import_s1", sec_import_s1),
             ("requires", sec_requires), ("via", sec_via), ("rules34", sec_rules34), ("asof", sec_asof), ("asof_world", sec_asof_world),
-            ("import_s2", sec_import_s2), ("mini", sec_mini2)]
+            ("import_s2", sec_import_s2), ("traps", sec_traps), ("mini", sec_mini2)]
 HEAVY_SECTIONS = [("quarter", sec_quarter2), ("concentrated", sec_concentrated2), ("graphs", sec_graphs)]
 
 if __name__ == "__main__":
