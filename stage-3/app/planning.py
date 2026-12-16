@@ -51,7 +51,7 @@ DOMAIN_CAP = 300
 SET_SECONDS = float(os.environ.get("GUARD_SET_SECONDS", "0.3"))
 # seconds a whole plan (planner and guard) aims to take (PLAN_SECONDS); the planner gets
 # most of it, the guard what is left (at least 50 ms)
-PLAN_SECONDS = float(os.environ.get("PLAN_SECONDS", "0.2"))
+PLAN_SECONDS = float(os.environ.get("PLAN_SECONDS", "0.6"))
 SET_MIN_SECONDS = 0.06
 
 

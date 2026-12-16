@@ -32,6 +32,17 @@ from app.domain import (Advisory, Snapshot, Version, fix_by_for, in_ranges, in_w
                         is_frozen)
 
 HORIZON = 7
+# shares of the planner's time: scoring stops at SCORE_SHARE (sooner when its progress
+# shows it cannot finish by then, judged after PROJECT_AFTER seconds), searches for sets
+# of upgrades at SET_SHARE; the guard's repair and fill use the rest
+SCORE_SHARE = 0.6
+SET_SHARE = 0.7
+PROJECT_AFTER = 0.03
+# a day too large to score is planned by the starting policy, its set searches stopping at
+# FALLBACK_SHARE (the guard gives them SET_MIN_SECONDS at least)
+FALLBACK_SHARE = 0.4
+# about what the guard needs per open exposure to repair and fill a scored plan
+GUARD_SECONDS_PER_EXPOSURE = 1.5e-6
 EXPLOIT_T = 30
 
 
@@ -291,8 +302,10 @@ def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
     if deadline is None:
         deadline = start + planning.PLAN_SECONDS
     span = max(0.0, deadline - start)
-    set_deadline = start + span * 0.35
-    score_deadline = start + span * 0.3
+    # the guard's repair after scoring takes time in step with the day's open exposures
+    reserve = GUARD_SECONDS_PER_EXPOSURE * len(snapshot.exposures)
+    score_deadline = start + max(0.0, span * SCORE_SHARE - reserve)
+    set_deadline = start + max(0.0, span * SET_SHARE - reserve)
     advisories = snapshot.advisories
     deployments = snapshot.deployments
     yanked = getattr(snapshot, "yanked", frozenset())
@@ -384,11 +397,22 @@ def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
     # allowed upgrade gives: (gain, did, pkg, {segment: gain}, first index)
     scored = []
     set_cands = []
+    # scoring work, by package, to see early when a day is too large to score in time
+    work = {pkg: sum(len(classes[k]) for k in keys) + 1 for pkg, keys in pkg_classes.items()}
+    total_work = sum(work.values())
+    done_work = 0
+    score_start = time.perf_counter()
     for pkg in sorted(pkg_classes):
-        if time.perf_counter() > score_deadline:
+        now = time.perf_counter()
+        elapsed = now - score_start
+        if now > score_deadline or (
+                done_work and elapsed > PROJECT_AFTER
+                and score_start + elapsed * total_work / done_work > score_deadline):
             # too large a day to score in time: the guard's starting policy plans it
             print("plan: out of time scoring; using the starting policy", file=sys.stderr)
-            return planning.enforce(snapshot, day, slots, [], deadline=deadline)
+            return planning.enforce(snapshot, day, slots, [],
+                                    deadline=min(deadline, start + span * FALLBACK_SHARE))
+        done_work += work[pkg]
         vs = [v for v in sorted(snapshot.releases.get(pkg, ())) if (pkg, v) not in yanked]
         if not vs:
             continue
