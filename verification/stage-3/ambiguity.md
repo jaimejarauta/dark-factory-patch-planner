@@ -23,3 +23,5 @@ Stage-1 and stage-2 points (`../stage-1/ambiguity.md`, `../stage-2/ambiguity.md`
 | 17 | History through the service's own export/import | kept: every as_of answer identical | §13 "behaves as the exporting one would have". |
 | 18 | via names when the top-level is in another ecosystem | impossible: requirements stay in one ecosystem; via names only, ordered by name | "named by its package name, in package order". |
 | 19 | Starting policy: "fewest upgrades" ties, walk restart granularity | full walks repeated while one adds; ties by package order then oldest versions | used for loss INFO only. |
+| 20 | Rule 4 when the planner stops its search on a time budget | still a FAIL when my oracle shows a closing set that fits | rule 4 has no exception for search effort; the 1 s limit and rule 4 both bind. My oracle reports only sets it has found and checked, so every rule-4 FAIL names a concrete counterexample. |
+| 21 | Rule 4 on large worlds where my oracle cannot search exhaustively | no FAIL from absence of evidence | the oracle reports only sets it found (singles, related pairs, requirement repair, constructed trap sets); counted as `nonexhaustive`. |

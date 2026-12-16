@@ -34,6 +34,7 @@ Oracle: `Model` in checks.py (requirements, via, rule 3 third sentence, rule 4 b
 | Rule 4: fewer than `slots` slots only when no set of one deployment's upgrades, allowed together by rule 3, would close an open exposure | plan_errors `further_set`: exhaustive (fewest first) on small fleets [rules34] 40 random worlds x 14 days, slot levels 0-1000; singles, related pairs and requirement repair on large ones (a found set is always a true counterexample) |
 | Spec example (api, worker, libz) with 3 and 2 slots | [rules34] |
 | Upgrades of one deployment carried out at the same time | oracle carries out per deployment in one scan |
+| Deep forced joint sets (rule 4 and time) | [traps] chains of 6 to 28 packages, two choices per level, a single usable leaf (others yanked or requiring an unreleased version), plus a package requiring the top: the only closing set moves k+1 packages; with k slots nothing closes, with k+1 the exposure must close on every deployment; every plan < 1 s |
 | Adversarial graphs, timing | [graphs] lockstep chains of 30 packages x 100 releases (heron, plain), a 30-package cycle (wren), 10 x 300 (crane), each release requiring up to 10 others; 600 advisories x 10 ranges; 300 deployments; plans at slots 1000/40/1/300 with 49 reads in flight (incl. as_of); rules and via checked, every request < 1 s |
 
 ## Reading the past
