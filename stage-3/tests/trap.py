@@ -86,3 +86,25 @@ def graph_world(eco="plain", n_pkgs=30, n_rel=100, fan=10, wrap=True, n_deps=300
     exps = [Exposure(d, aid, a.package, 0, fix_by_for(a.severity, 0))
             for d in sorted(deps) for aid, a in sorted(advs.items())]
     return Snapshot(0, deps, releases, advs, exps, frozenset(), requires)
+
+
+def concentrated_world(eco="plain", n_deps=3000, n_adv=30, n_rel=60, seed=5):
+    """The stage-2 concentrated shape (after the Verifier's description): about 90k open
+    exposures on one package, no requirements; advisories fixed at scattered releases."""
+    import random
+    rnd = random.Random(seed)
+    texts = [f"1.{j}" for j in range(n_rel)] if eco in ("heron", "crane") \
+        else [f"1.{j}.0" for j in range(n_rel)]
+    vs = [domain.parse_version(eco, t) for t in texts]
+    p = (eco, "solo")
+    advs = {}
+    for n in range(n_adv):
+        fix = rnd.randrange(5, n_rel)
+        advs[f"A{n:03d}"] = Advisory(f"A{n:03d}", p, ((None, vs[fix]),),
+                                     rnd.choice([30, 50, 75, 95]), rnd.randint(0, 1000), 0, None)
+    deps = {f"d{n:04d}": Deployment(f"d{n:04d}", f"t{n % 7}", rnd.randint(1, 5), tuple(range(7)),
+                                    {p: vs[rnd.randrange(3)]}) for n in range(n_deps)}
+    exps = [Exposure(d, aid, p, 0, fix_by_for(a.severity, 0))
+            for d in sorted(deps) for aid, a in sorted(advs.items())]
+    return Snapshot(0, deps, releases={p: vs}, advisories=advs, exposures=exps,
+                    yanked=frozenset(), requires={})

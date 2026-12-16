@@ -168,7 +168,11 @@ def _walk(p, i, crit, open_cost, new_cost) -> dict:
     return gains
 
 
-def _fast(p, rows, shares, advisories, day):
+class _OutOfTime(Exception):
+    """Scoring ran past its deadline."""
+
+
+def _fast(p, rows, shares, advisories, day, deadline=None):
     """Crowded package: many classes over many segments. A version's gain for a class is
     C - crit * B[j] - corr, where B[j] is the per-criticality cost of the advisories that
     contain segment j and corr only changes where the class's own open advisories start or
@@ -214,7 +218,9 @@ def _fast(p, rows, shares, advisories, day):
 
     pieces_of = []
     best_of = []
-    for dids, crit, i, oc in rows:
+    for r_no, (dids, crit, i, oc) in enumerate(rows):
+        if deadline is not None and not r_no & 15 and time.perf_counter() > deadline:
+            raise _OutOfTime
         j0 = bisect_right(starts, i) - 1
         events = {}
         for aid in oc:
@@ -261,7 +267,10 @@ def _fast(p, rows, shares, advisories, day):
 
     cands = sorted({b[0] for b in best_of if b is not None}) if shares else []
     out = []
-    for (dids, crit, i, oc), (C, _c, k, pstarts, pieces), best in zip(rows, pieces_of, best_of):
+    for r_no, ((dids, crit, i, oc), (C, _c, k, pstarts, pieces), best) in enumerate(
+            zip(rows, pieces_of, best_of)):
+        if deadline is not None and not r_no & 15 and time.perf_counter() > deadline:
+            raise _OutOfTime
         if best is None:
             continue
         gains = {best[0]: best[1]}
@@ -445,7 +454,12 @@ def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
                     gs = walked[wk] = _walk(p, i, crit, oc, new_cost)
                 seg_gains.append(((dids, crit, i), gs))
         else:
-            fast = _fast(p, rows, _shares(pkg), advisories, day)
+            try:
+                fast = _fast(p, rows, _shares(pkg), advisories, day, deadline=score_deadline)
+            except _OutOfTime:
+                print("plan: out of time scoring; using the starting policy", file=sys.stderr)
+                return planning.enforce(snapshot, day, slots, [],
+                                        deadline=min(deadline, start + span * FALLBACK_SHARE))
             by_dids = {tuple(dids): g for dids, g in fast}
             seg_gains = [((dids, crit, i), by_dids.get(tuple(dids), {}))
                          for dids, crit, i, oc in rows]

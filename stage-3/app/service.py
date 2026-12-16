@@ -195,6 +195,7 @@ class Service:
     # ---- mutating requests -----------------------------------------------------------------
 
     def _mutate(self, name: str, req: Request, args: list, caller: str, team: Optional[str]):
+        arrived = time.perf_counter()   # a plan's time budget counts from here
         validator = _OPS[name][0]
         # 4. the body
         body = req.body()
@@ -205,6 +206,7 @@ class Service:
             raise invalid("an Idempotency-Key header of 1 to 200 characters is required")
         canon = canonical(body)
         with self.lock:
+            self._arrived = arrived
             st = self.state
             rec = st.idem_get(caller, key)
             if rec is not None:
@@ -237,7 +239,7 @@ class Service:
         elif check:
             getattr(st, check)(*([args[0]] if with_id else []), a)
         if name == "plan":
-            start = time.perf_counter()
+            start = getattr(self, "_arrived", None) or time.perf_counter()
             snap = st.snapshot(a["day"])
             ups = planning.make_plan(snap, a["day"], a["slots"], start=start)
             upgrades = [[d, p[0], p[1], format_version(v)] for d, p, v in ups]
