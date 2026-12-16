@@ -274,6 +274,8 @@ Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a o
 
 Starting-policy loss on seed 101, per profile: standard 216,365,506; shared 308,292,132; staggered 301,519,750. About four to six times the stage 2 loss on the same seed. The rig plays every quarter in all three profiles and scores the mean; baselines on 10 fresh default seeds and 2 largest seeds are running. The rig is in `checks/eval-s3/`, outside the result repository.
 
+Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 largest seeds, each in all 3 profiles, 36 quarters. The reference passes every world_3 check and the audit on all 36. Starting-policy loss: default quarters 82M to 279M (standard), 205M to 362M (shared), 171M to 353M (staggered); largest quarters 585M to 1.94B. The full list is in `checks/eval-s3/SCORES.md` and `baseline/`, outside the result repository. The rig is ready to score the first stage 3 revision.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
