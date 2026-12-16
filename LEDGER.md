@@ -411,6 +411,12 @@ First stage 4 revision scored (f5999c4 skipped, as the Lead asked). In-process, 
 
 Where the loss comes from, over 12 quarters (2,394M loss): expiring acceptances 0.2% (4M), not worth a change; failed upgrades 7.7% (185M), 4 to 6% in the first three profiles and 13.1% in `interrupted`, where 25.8% of planned upgrades fail because whole teams are unavailable for days. Possible gain noted by the Evaluator: leave a team out for a few days after its planned upgrades make no change, so those slots go to teams that will carry them out. Worth a bake-off candidate if a builder has time.
 
+### Stage 4 bake-off, interrupted profile, at 1c27975 (evaluator, room msg 91b7f2cc)
+
+Same quarters for each row. Default planner (ef4bcab) on 10 default quarters: 50.53; largest 56.60; rule breaks 0; slowest plan 393 ms. PLANNER=a: 54.37 (paired +3.84, standard error 0.87, wins 9 of 10); largest 58.30 (+1.70); rule breaks 0; slowest plan 406 ms. PLANNER=b: 57.25 (paired +6.72, standard error 0.79, wins 10 of 10); largest 62.20 (+5.60); rule breaks 0; slowest plan 485 ms.
+
+Evaluator's pick: **B**. It wins on every interrupted quarter and gains about 75% more than A. The Evaluator is now checking B on the other three profiles, on 36 quarters, for about 20 more minutes. Final choice follows that check.
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
