@@ -1,6 +1,7 @@
-"""Fill a running stage-3 service with a small demo fleet, so the dashboard has something to
-show: packages in all four ecosystems, open, overdue and exploited exposures, and packages
-brought in by others (the exposure's `via`, shown under the package name).
+"""Fill a running stage-4 service with a small demo fleet, so the dashboard has something to
+show: packages in all four ecosystems, open, overdue and exploited exposures, packages
+brought in by others (the exposure's `via`, shown under the package name) and an accepted
+risk (shown as "accepted until day 40" under the state).
 
     python3.12 -m tests.demo_data [base_url]      (default http://127.0.0.1:8080)
 
@@ -108,6 +109,15 @@ def seed(base):
     # Day 12: the severity-90+ exposures opened on day 2 are now overdue (fix-by day 9).
     status, _ = call(base, "POST", "/freezes",
                      {"deployment_id": "search-index", "from": 12, "until": 14, "day": 12}, OPS)
+    assert status == 201, status
+    # Stage 4: ops accepts the risk of the first overdue exposure until day 40, so the
+    # dashboard shows "accepted until day 40" on it (and it is no longer overdue).
+    status, page = call(base, "GET", "/exposures?limit=500", token=OPS)
+    assert status == 200, status
+    first = next(e for e in page["exposures"] if e["overdue"])
+    status, _ = call(base, "POST", "/acceptances",
+                     {"deployment_id": first["deployment_id"],
+                      "advisory_id": first["advisory_id"], "until": 40, "day": 12}, OPS)
     assert status == 201, status
     return OPS
 
