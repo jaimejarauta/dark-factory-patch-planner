@@ -38,7 +38,7 @@ Commits are added as they land, with the room message that asked for each, the s
 
 - **9bb9166, planner B tie-break change (evaluator veto, room msg 111f8120).** Changed ties to the oldest version. Measured mean 47.9 against 50.3 for 33d535e on six fresh seeds, and 58.3 against 60.6 on the largest quarter. The evaluator asked builder-b to restore newest-version-wins. Restored at 63ada49 (S1-08, builder-b, answering room msg 111f8120 and Lead handoff S1-08 msg 84351fce; builder-b's confirmation msg 5b2f13b1). The rejection is closed.
 
-- **c38c7db, HTTP/2.0 505 (Lead's stage-gate note, msg c0d0adbd).** The service answered an HTTP/2.0 request with 505 instead of serving it. Rejected and fixed in the S1-01 revision ff1eb71, which the Verifier accepted. The rule is recorded in LESSONS.md, rule 2.
+- **c38c7db, HTTP/2.0 505 (Verifier verdict S1-05, REJECTED).** The service answered an HTTP/2.0 request with 505 instead of serving it. Rejected and fixed in the S1-01 revision ff1eb71, which the Verifier accepted. The rule is recorded in LESSONS.md, rule 2.
 
 ### Lessons recorded
 
