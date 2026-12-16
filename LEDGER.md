@@ -421,6 +421,10 @@ Evaluator's pick: **B**. It wins on every interrupted quarter and gains about 75
 
 Paired against ef4bcab on the same quarters (PLANNER=b at 1c27975), default quarters (10) then largest (2): standard 52.15 to 52.27 (+0.12, se 0.41) then 56.35 to 57.70 (+1.35); shared 58.01 to 59.01 (+1.00, se 1.03) then 65.05 to 65.70 (+0.65); staggered 61.73 to 61.71 (−0.02, se 0.27) then 64.45 to 66.10 (+1.65); interrupted 50.53 to 57.25 (+6.72, se 0.79) then 56.60 to 62.20 (+5.60). Stage 4 mean with B: **57.6**, up from 55.6. Zero rule breaks on 48 quarters; worst plan 485 ms in-process with four runs in parallel. The service change in 1c27975 alone leaves the score unchanged (a check quarter loses exactly what ef4bcab loses). The Evaluator is checking that 0ef6565 (B as default) plays exactly like PLANNER=b on 15 of these quarters (about 8 minutes, timing held).
 
+### Stage 4 check of 0ef6565 (evaluator, room msg 6e22c799)
+
+0ef6565 (B merged as the default) equals PLANNER=b, no veto. On 15 bake-off quarters: all 12 interrupted quarters lose exactly what PLANNER=b lost. Two other quarters differ: staggered 9386099 is 59.3 against 57.9, and shared 6955173 is 53.0 against 55.0. Both had plans cut off by the time budget in both runs (3 and 4 cut-offs in the bake-off run, 11 across this check); the gap is load noise (+1.4 and −2.0, net −0.3). Zero rule breaks; worst plan 376 ms in-process with four runs in parallel. The Evaluator notes the same time-budget effect as lesson 4 under contention; the Verifier's 2 vCPU container timing decides that.
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
