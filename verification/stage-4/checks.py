@@ -2570,7 +2570,7 @@ def run_quarter2(seed, slots, days, check_every, service=True, label="quarter", 
                 if (dep, a) not in m.exp:
                     continue
                 if service:
-                    tok = m.deps[dep]["team"] if rnd4.random() < 0.5 else "ops"
+                    tok = m.deps[dep]["team"] if random.Random(f"{dep}/{a}/{d}").random() < 0.5 else "ops"
                     r = post("acceptance", "/acceptances", {"deployment_id": dep, "advisory_id": a, "until": until, "day": d}, tok)
                     if r.status != 201:
                         check(f"{label} d{d} acceptance {dep}/{a}", False, r)
@@ -2599,8 +2599,8 @@ def run_quarter2(seed, slots, days, check_every, service=True, label="quarter", 
         else:
             m.note_day(d)
             ups = m.baseline_plan(d, slots)
-        if fail and s4:
-            ups = [u for u in ups if rnd4.random() >= fail]
+        if fail and s4:   # the same upgrade fails in every run of the seed (fair loss comparison with the starting policy)
+            ups = [u for u in ups if random.Random(f"{seed}/{d}/{u['deployment_id']}/{u['package']}/{u['version']}").random() >= fail]
         by = m.carry_out(d, ups)
         if service and by:
             with ThreadPoolExecutor(16) as ex:
