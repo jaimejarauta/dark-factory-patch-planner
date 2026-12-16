@@ -276,6 +276,12 @@ Starting-policy loss on seed 101, per profile: standard 216,365,506; shared 308,
 
 Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 largest seeds, each in all 3 profiles, 36 quarters. The reference passes every world_3 check and the audit on all 36. Starting-policy loss: default quarters 82M to 279M (standard), 205M to 362M (shared), 171M to 353M (staggered); largest quarters 585M to 1.94B. The full list is in `checks/eval-s3/SCORES.md` and `baseline/`, outside the result repository. The rig is ready to score the first stage 3 revision.
 
+### Stage 3 commits (builders)
+
+| Commit | Room message | Seat | Item |
+|---|---|---|---|
+| a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests; not yet scored by the Evaluator. |
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
