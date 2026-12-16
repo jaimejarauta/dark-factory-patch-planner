@@ -44,7 +44,7 @@ def rand_ranges(rnd):
     return ((None if lo == 0 else V(lo), None if hi == 8 else V(hi)),)
 
 
-def run_history(seed, n_ops=60):
+def run_history(seed, n_ops=60, probe=False):
     """Apply random requests; returns (state, accepted log in acceptance order)."""
     rnd = random.Random(seed)
     s = new_state()
@@ -112,6 +112,12 @@ def run_history(seed, n_ops=60):
                 log.append((day, "change", (did, a["criticality"])))
         except ApiError:
             pass
+        if probe and s.max_day:
+            # read past views between changes, so cached views must be dropped correctly
+            d = rnd.randint(0, s.max_day)
+            k = rnd.choice([None, rnd.randint(d, s.max_day)])
+            s.summary(d, k)
+            s.list_exposures(None, None, 3, None, None, d, k)
     return s, log
 
 
@@ -212,6 +218,11 @@ class ReplayTests(unittest.TestCase):
         for seed in range(150):
             s, log = run_history(seed)
             self.check(s, log, f"seed {seed}")
+
+    def test_views_cached_between_changes(self):
+        for seed in range(150, 230):
+            s, log = run_history(seed, probe=True)
+            self.check(s, log, f"probed seed {seed}")
 
     def test_export_round_trip(self):
         for seed in range(40):

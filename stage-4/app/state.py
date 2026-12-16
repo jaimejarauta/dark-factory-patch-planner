@@ -91,8 +91,11 @@ class State:
         self.kfloor = 0         # lowest `known`, and the earliest day a scan may carry
         self.base_open: dict[tuple, int] = {}     # exposures open at an import: opened_day
         self.base_day: Optional[int] = None
-        self._caches: dict = {}
+        self._caches: dict = {}                    # cleared by every change
         self._via_cache: dict = {}
+        self._past: dict = {}       # day -> {key: view}: past views, kept until a change at
+                                    # or before that day (see _touch)
+        self._flatc: dict = {}      # deployment -> its spans, flat (see _flat)
 
     # ---- construction ----------------------------------------------------------------------
 
@@ -162,7 +165,27 @@ class State:
         if day > self.max_day:
             self.raises.append((day, self.seq))
         self._caches.clear()
+        self._touch(day)
         return self.seq
+
+    def _past_for(self, day: int) -> dict:
+        """The cache of views of `day`; all are dropped past a bound, to bound memory."""
+        got = self._past.get(day)
+        if got is None:
+            if len(self._past) > 400 or sum(len(v) for v in self._past.values()) > 300_000:
+                self._past.clear()
+            got = self._past[day] = {}
+        elif len(got) > 100_000:
+            got.clear()
+        return got
+
+    def _touch(self, day: int) -> None:
+        """A change that can alter views of `day` and later ones: drop those cached. Only a
+        late scan (its day) and a flag (its `since`) reach below the highest day."""
+        past = self._past
+        if past:
+            for d in [d for d in past if d >= day]:
+                del past[d]
 
     def _accept(self, day: int) -> None:
         if day > self.max_day:
@@ -220,6 +243,7 @@ class State:
         return out
 
     def _set_runs(self, did, aid, runs) -> None:
+        self._flatc.pop(did, None)
         key = (did, aid)
         if runs:
             self.runs[key] = runs
@@ -253,12 +277,14 @@ class State:
         runs = self.runs.get(key)
         is_open = runs is not None and runs[-1][2] is None
         if h and not is_open:
+            self._flatc.pop(did, None)
             if runs is None:
                 runs = self.runs[key] = []
                 self.dep_aids[did].add(aid)
             runs.append([day, seq, None, None])
             self._mark_open(did, aid, day)
         elif not h and is_open:
+            self._flatc.pop(did, None)
             runs[-1][2], runs[-1][3] = day, seq
             self._mark_closed(did, aid)
 
@@ -289,6 +315,8 @@ class State:
         self.vt.clear()
         self.runs.clear()
         self.open.clear()
+        self._flatc.clear()
+        self._past.clear()
         for did in self.deployments:
             self.dep_open[did] = []
             self.dep_aids[did] = set()
@@ -322,46 +350,68 @@ class State:
     # ---- views -----------------------------------------------------------------------------
 
     def _filtered(self, did, cut) -> dict:
-        """advisory -> spans of the deployment, knowing only sequence numbers below cut."""
+        """advisory -> spans of the deployment knowing only sequence numbers below cut, for
+        the advisories whose spans that changes (the others keep self.runs). Leaving out a
+        scan changes a package's timeline only where that scan's version of the package
+        differs from the scan before it."""
         key = ("f", did, cut)
         got = self._caches.get(key)
         if got is None:
-            scans = [x for x in self.scans[did] if x[1] < cut]
-            pkgs = set()
-            for _d, _s, pk in scans:
-                pkgs.update(pk)
+            full = self.scans[did]
+            affected = set()
+            prev = {}
+            for _d, seq, pk in full:
+                if seq >= cut:
+                    for p in set(pk) | set(prev):
+                        if pk.get(p) != prev.get(p):
+                            affected.add(p)
+                prev = pk
             got = {}
-            for pkg in pkgs:
-                vts = self._vt_from(scans, pkg)
-                for aid in self.adv_by_pkg.get(pkg, ()):
-                    runs = self._runs_from(did, aid, vts)
-                    if runs:
-                        got[aid] = runs
+            if affected:
+                scans = [x for x in full if x[1] < cut]
+                for pkg in affected:
+                    vts = self._vt_from(scans, pkg)
+                    for aid in self.adv_by_pkg.get(pkg, ()):
+                        got[aid] = self._runs_from(did, aid, vts)
             self._caches[key] = got
+        return got
+
+    def _flat(self, did) -> list:
+        """Every span of the deployment as (open day, close day or BIG, advisory, open
+        seq-free), rebuilt after a change."""
+        got = self._flatc.get(did)
+        if got is None:
+            got = []
+            runs = self.runs
+            for aid in self.dep_aids[did]:
+                for r in runs[(did, aid)]:
+                    got.append((r[0], _BIG if r[2] is None else r[2], aid))
+            self._flatc[did] = got
         return got
 
     def _open_at(self, did, day, cut) -> list:
         """[(advisory, opened_day)] open at the end of `day`, by advisory id."""
-        key = ("o", did, day, cut)
-        got = self._caches.get(key)
+        cache = self._past_for(day)
+        key = ("o", did, cut)
+        got = cache.get(key)
         if got is not None:
             return got
-        runs_of = None
-        if cut is not None and any(s >= cut and d <= day for d, s in self.late.get(did, ())):
-            runs_of = self._filtered(did, cut)
-            aids = runs_of.keys()
-        else:
-            aids = self.dep_aids[did]
-        out = []
-        for aid in aids:
-            runs = runs_of[aid] if runs_of is not None else self.runs[(did, aid)]
-            for r in reversed(runs):
-                if r[0] <= day:
-                    if r[2] is None or r[2] > day:
-                        out.append((aid, r[0]))
-                    break
+        over = None
+        if cut is not None:
+            late = self.late.get(did)
+            if late and any(s >= cut and d <= day for d, s in late):
+                over = self._filtered(did, cut)
+        out = [(a, s) for s, e, a in self._flat(did) if s <= day < e]
+        if over:
+            out = [x for x in out if x[0] not in over]
+            for aid, runs in over.items():
+                for r in reversed(runs):
+                    if r[0] <= day:
+                        if r[2] is None or r[2] > day:
+                            out.append((aid, r[0]))
+                        break
         out.sort()
-        self._caches[key] = out
+        cache[key] = out
         return out
 
     def _packages_at(self, did: str, day: int, cut=None):
@@ -565,6 +615,7 @@ class State:
         adv = replace(self.advisories[aid], exploited_day=since)
         self.advisories[aid] = adv
         self.flags[aid] = (seq, since)
+        self._touch(since)
         self._accept(a["day"])
         return {"advisory": self.advisory_record(adv)}
 
@@ -837,25 +888,47 @@ class State:
         day = self.max_day if as_of is None else as_of
         cut = self.cut(known)
         now = as_of is None or (as_of >= self.max_day and cut is None)
-        key = ("s", day, cut, now)
-        got = self._caches.get(key)
+        cache = self._caches if now else self._past_for(day)
+        key = ("s", cut, now)
+        got = cache.get(key)
         if got is not None:
             return got
         n = overdue = exploited = risk = 0
+        # what every exposure read on `day` shares: severity and fix-by days per advisory,
+        # flags, criticality per deployment (as _facts gives them, one at a time)
+        sev = {}
+        expl = {aid for aid, (q, since) in self.flags.items()
+                if since <= day and (cut is None or q < cut)}
+        accepts = self.accepts
         for did in self.dep_order:
             if now:
                 items = [(aid, self.open[(did, aid)]) for aid in self.dep_open[did]]
             else:
                 items = self._open_at(did, day, cut)
+            if not items:
+                continue
+            crit = self._crit_at(did, day)[0]
             for aid, opened in items:
-                _f, ex, _acc, od, w = self._facts(did, aid, opened, day, cut)
+                sv = sev.get(aid)
+                if sv is None:
+                    v = self._sev_at(aid, day)
+                    sv = sev[aid] = (v, domain.fix_by_for(v, 0))
                 n += 1
-                overdue += od
+                ex = aid in expl
                 exploited += ex
+                if accepts and (did, aid) in accepts and \
+                        self._acc_until(did, aid, day, cut) is not None:
+                    continue                    # accepted: weight 0, not overdue
+                w = crit * sv[0]
+                if ex:
+                    w *= 10
+                if day > opened + sv[1]:
+                    overdue += 1
+                    w *= 5
                 risk += w
         out = {"day": day, "open_exposures": n, "overdue": overdue,
                "exploited_open": exploited, "risk": risk}
-        self._caches[key] = out
+        cache[key] = out
         return out
 
     # ---- idempotency -----------------------------------------------------------------------
@@ -1106,6 +1179,7 @@ class State:
 
 
 LATE_DAYS = 14   # a scan may be this many days older than the highest accepted day
+_BIG = 1 << 62
 
 
 def _load_common(s: State, doc: dict, with_requires: bool) -> State:
