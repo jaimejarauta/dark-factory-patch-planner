@@ -425,6 +425,10 @@ Paired against ef4bcab on the same quarters (PLANNER=b at 1c27975), default quar
 
 0ef6565 (B merged as the default) equals PLANNER=b, no veto. On 15 bake-off quarters: all 12 interrupted quarters lose exactly what PLANNER=b lost. Two other quarters differ: staggered 9386099 is 59.3 against 57.9, and shared 6955173 is 53.0 against 55.0. Both had plans cut off by the time budget in both runs (3 and 4 cut-offs in the bake-off run, 11 across this check); the gap is load noise (+1.4 and −2.0, net −0.3). Zero rule breaks; worst plan 376 ms in-process with four runs in parallel. The Evaluator notes the same time-budget effect as lesson 4 under contention; the Verifier's 2 vCPU container timing decides that.
 
+### Stage 4 Verifier ACCEPT of 0ef6565 (verifier, room msg 6e435994)
+
+**ACCEPT 0ef6565** (S4-03, record 3afcae6; details in `verification/stage-4/accept-0ef6565.md`). The 3a9f378 rejection is fixed: at full volume, 50 reads in flight in three bursts, as_of at most 411 ms and known at most 634 ms, zero reads over 1 s (3a9f378 reached 1,736 and 2,312 ms). Own checks in a clean 2 CPU / 3 GiB container: 16,525 PASS, 0 FAIL (replay oracle on every as_of and known pair, amendments and withdrawals, `since`, late scans, acceptances, random failed-upgrade worlds, stage-3 import from the frozen fa8e83a image, traps). Timing at full volume: quarter plans at most 490 ms, reads at most 310 ms, loss ratio 0.989 against the starting policy; concentrated plans 376 to 419 ms, reads during a plan at most 408 ms. Durability: graceful restart (12,707 acknowledged answers) and SIGKILL mid-storm (21,172) both repeated every answer; as_of and known identical. Dashboard 0 FAIL at both widths, with an accepted exposure in the data. PORT=9000 and offline start fine; shipped stage-4 suite isolated 6 passed; stages 1 to 3 unchanged from fa8e83a. Not rerun per the Lead: graph worlds (known limit K1).
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
