@@ -337,6 +337,17 @@ Reproduce: `python3 -I verification/stage-3/checks.py <url> --heavy concentrated
 
 In-process, the same 30 fresh default quarters: mean **64.7** (previous 64.7 at b635ef4). By profile: standard 56.4, shared 68.2, staggered 69.4. Largest quarters: 74.5 / 78.5 / 69.0 and 66.2 / 67.2 / 61.8. Zero quarters broke a rule. Paired against b635ef4: −0.05 (standard error 0.06); against 5611cae: −0.13 (standard error 0.13); both noise. Worst plan in-process 341 ms, with four quarters running at once. No veto. The Verifier's timing run on fa8e83a is next; the Evaluator will not run anything heavy until it ends.
 
+### Stage 3 Verifier ACCEPT of fa8e83a (S3-05, verifier, room msg ccf25600)
+
+**ACCEPT fa8e83a.** Record: `verification/stage-3/accept-fa8e83a.md`. Clean build at 2 CPU / 3 GiB.
+
+- Own suite: 24,701 PASS, 0 FAIL, plus the 4 known WARN. Covers requires, via, rules 3 and 4 by exhaustive search on 150 small worlds, as_of, traps, quarter, mini and concentrated.
+- Quiet rerun of the timing sections, 0 FAIL: concentrated plans 447 to 509 ms, reads during the plan at most 459 ms (stage 2 revision took 540 ms); quarter worst plan 265 ms, as_of reads at most 90 ms, loss ratio 0.989 against the starting policy; traps 17 to 153 ms.
+- PORT=9000 and offline start fine; shipped stage 3 suite passes isolated; stage-1/ and stage-2/ have no diff since 731556a.
+- Carried over from the full run at 189b826, since only the planner, the guard and the plan-budget line changed: the durability run (0 lost, as_of history identical after restart and SIGKILL), the dashboard (220 PASS, desktop and narrow), and the stage 1 and stage 2 imports.
+
+Known limits, in the register: K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a); K2, several concurrent heavy plans on about 180k-exposure worlds.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
