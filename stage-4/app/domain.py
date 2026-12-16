@@ -314,6 +314,10 @@ class Snapshot:
     # cover days after the plan day (exposures accepted on the plan day are not in
     # `exposures`). The weight is 0 on the days they cover.
     accepted: Mapping = field(default_factory=dict)
+    # stage 4 (S4-06): team_id -> ((plan_day, planned, carried_out), ...) oldest first, one
+    # per earlier plan day with upgrades for the team's deployments; carried_out counts those
+    # a later scan of the deployment (dated on or after plan_day) reported at the version.
+    outcomes: Mapping = field(default_factory=dict)
 
 
 # ---- Stage 3: requirements between packages ----------------------------------------------
