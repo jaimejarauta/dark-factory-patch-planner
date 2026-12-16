@@ -282,6 +282,10 @@ Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 larg
 |---|---|---|---|
 | a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests; not yet scored by the Evaluator. |
 
+### Stage 3 first score (S3-06, evaluator, room msg 63e96e84)
+
+Service a695675, in-process on this Mac, 10 fresh default seeds in all 3 profiles (30 quarters): mean **8.2**. Standard 11.8, shared 6.7, staggered 6.1. Largest quarters: standard 20.6 / 8.9, shared 12.2 / 2.7, staggered 3.7 / 1.4. All 36 quarters passed the rule checks and the audit, with 0 broken. The low score is expected: the planner at this commit is still stage 2's, and the guard fills dropped plans with the starting policy, so the number is a floor. Latency watch: worst POST /plans 441 ms in-process (seed 1885436, shared profile), one scan 129 ms; the Evaluator will time it over HTTP at 2 vCPU after the Verifier's run.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
