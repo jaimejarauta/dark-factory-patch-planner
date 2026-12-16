@@ -1148,7 +1148,7 @@ def sec_order():
     r = call("POST", "/advisories/A1/exploited", {"day": 1}, tk["feed"], nk())
     expect("order: stale on exploited", r, 409, "stale_time")
     r = call("POST", "/deployments/d1/scans", {"day": 1, "packages": [{"package": "libz", "version": "9.9.9"}]}, tk["scanner"], nk())
-    expect("order: stale beats unknown_release", r, 409, "stale_time")
+    expect("order (stage 4): a scan 4 days back is a late scan, not stale: unknown_release", r, 409, "unknown_release")
     r = call("POST", "/deployments/d1/scans", {"day": 1, "packages": "x"}, tk["scanner"], nk())
     expect("order: bad body beats stale", r, 422, "validation_failed")
     r = call("POST", "/deployments/d1/scans", {"day": 5, "packages": []}, tk["scanner"], None)
@@ -3546,7 +3546,7 @@ def sec_amend():
     expect("amendment key reused on the withdrawal path -> idempotency_key_reuse", r, 409, "idempotency_key_reuse")
     w.amend("A1", 6, sev=30, want=409, code="stale_time", name="amendment at a stale day -> 409 stale_time")
     w.withdraw("A1", 6, want=409, code="stale_time", name="withdrawal at a stale day -> 409 stale_time")
-    for dd in range(0, 9):
+    for dd in range(0, w.m.day + 1):
         r_ = w.m.replay(upto=dd)
         verify_asof(w, dd, r_.exposures(day=dd), r_.summary(day=dd), {x: r_.dep_json(x) for x in r_.deps}, tag="amendments")
     # withdrawal
@@ -3852,9 +3852,11 @@ def sec_import_s3():
     if not S3:
         warn("import_s3 skipped: S3_URL not set")
         return
-    global BASE
-    keep = BASE
-    BASE = S3
+    global HOST, PORT
+    keep = (HOST, PORT)
+    u3 = urlparse(S3)
+    drop_conn()
+    HOST, PORT = u3.hostname, u3.port
     deps = [("d1", "t1", 3, ALLW), ("d2", "t2", 2, ALLW)]
     try:
         w = World(deps, tag="s3x")
@@ -3887,7 +3889,8 @@ def sec_import_s3():
         ex = call("GET", "/_test/export")
         check("stage-3 export 200", ex.status == 200, ex)
     finally:
-        BASE = keep
+        drop_conn()
+        HOST, PORT = keep
     w2 = World(deps, tag="s3y")
     r = call("POST", "/_test/import", raw=ex.raw)
     if not check("stage 4 imports a stage-3 export -> 204", r.status == 204, r):
