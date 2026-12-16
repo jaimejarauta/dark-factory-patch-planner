@@ -399,6 +399,12 @@ Recorded as each stage 3 handoff lands.
 |---|---|---|
 | S4-05 stage 4 record (historian, Lead handoff msg e028970a) | historian | in progress: ledger, lessons and usage kept current as items land; README and FACTORY drafts updated for closing |
 
+### Stage 4 baseline (evaluator, room msg 01722ef7)
+
+The reference starting policy for stage 4 is built (`checks/eval-s4/`). It passes every world_4 check and the audit on all 48 fresh quarters: 10 default and 2 largest seeds, each in 4 profiles. Covers amendments and withdrawals, late flags, late scans with rebuilds, reads with `known`, acceptances and failed upgrades.
+
+Starting-policy loss on default quarters: standard 134M to 356M; shared 198M to 514M; staggered 197M to 477M; interrupted 221M to 550M. Largest quarters 913M to 2,087M. Scoring of ef4bcab and f5999c4 is running; the split of loss from failed upgrades and expiring acceptances is to follow.
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
