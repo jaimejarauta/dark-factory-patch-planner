@@ -2161,10 +2161,11 @@ def check_asof_samples(w, label):
     days = sorted(w.snaps)
     rnd = random.Random(3)
     qs = []
+    dl = sorted(w.m.deps)
     for i in range(150):
         d = rnd.randint(0, max(days))
-        qs.append([f"/exposures?limit=500&as_of={d}", f"/summary?as_of={d}", f"/deployments/dep-{rnd.randrange(300):03d}?as_of={d}",
-                   f"/exposures?limit=500&as_of={d}&ecosystem=heron", f"/exposures?as_of={d}&deployment_id=dep-{rnd.randrange(300):03d}"][i % 5])
+        qs.append([f"/exposures?limit=500&as_of={d}", f"/summary?as_of={d}", f"/deployments/{rnd.choice(dl)}?as_of={d}",
+                   f"/exposures?limit=500&as_of={d}&ecosystem=heron", f"/exposures?as_of={d}&deployment_id={rnd.choice(dl)}"][i % 5])
     with ThreadPoolExecutor(50) as ex:
         rs = list(ex.map(lambda q: call("GET", q, token=w.tok["ops"]), qs))
     v = sorted(r.el for r in rs)
@@ -2371,7 +2372,7 @@ def sec_mini2():
     check("mini quarter (4 ecosystems, yanks, freezes, requirements): every request within 1 s", mx[0] < 1.0, mx)
     check_asof_samples(w, "mini")
     loss_b, *_ = run_quarter2(5, 6, 45, 15, service=False, label="mini-base", **kw)
-    print(f"INFO mini loss: service {loss_s} vs stage-2 starting policy {loss_b}")
+    print(f"INFO mini loss: service {loss_s} vs stage-3 starting policy {loss_b}")
 
 
 def sec_quarter2():
@@ -2380,7 +2381,7 @@ def sec_quarter2():
     check("quarter: every request within 1 s at full volume", mx[0] < 1.0, mx)
     check_asof_samples(w, "quarter")
     loss_b, *_ = run_quarter2(11, 40, 180, 30, service=False, label="baseline")
-    print(f"INFO quarter loss: service {loss_s} vs stage-2 starting policy {loss_b} (ratio {loss_s / max(1, loss_b):.3f})")
+    print(f"INFO quarter loss: service {loss_s} vs stage-3 starting policy {loss_b} (ratio {loss_s / max(1, loss_b):.3f})")
     r = call("POST", "/plans", {"day": 180, "slots": 1000}, w.tok["ops"], nk())
     check("full volume: plan with 1000 slots within 1 s", r.status == 201 and r.el < 1.0, (r.status, r.el))
     if r.status == 201:
@@ -2723,8 +2724,21 @@ def rand_req(rnd, p, pkgs, vs):
     return out
 
 
+def coupled_req(p, v, pkgs, vs):
+    """lockstep chain inside an ecosystem: package i at version index j requires package i+1 in [L[j], L[j+1])"""
+    same = [q for q in pkgs if q[0] == p[0]]
+    i = same.index(p)
+    if i + 1 >= len(same):
+        return []
+    q = same[i + 1]
+    L = vs[q]
+    j = min(vs[p].index(v), len(L) - 1)
+    return [(q[1], None if j == 0 else L[j], L[j + 1] if j + 1 < len(L) else None)]
+
+
 def run_small(seed, days=14):
     rnd, ecos, pkgs, vs, deps = gen_small(seed)
+    coupled = seed % 2 == 1
     w = World(deps)
     m = w.m
     rel_day = {}
@@ -2736,7 +2750,7 @@ def run_small(seed, days=14):
         if d > 2 and rnd.random() < 0.15:
             continue  # an idle day
         for p, v in rel_day.get(d, []):
-            w.release(p, v, d, requires=rand_req(rnd, p, pkgs, vs), name=f"s{seed} release")
+            w.release(p, v, d, requires=coupled_req(p, v, pkgs, vs) if coupled else rand_req(rnd, p, pkgs, vs), name=f"s{seed} release")
         if d == 0:
             for dep, *_ in deps:
                 have = [p for p in pkgs if m.rel.get(p)]
@@ -2962,8 +2976,9 @@ def sec_import_s2():
     w.release(("heron", "libz"), "2.1.0", hi + 1, want=409, code="already_released", name="after stage-2 import: imported heron release keeps its order")
     w.scan("d1", {("heron", "libz"): "1.0", ("heron", "app"): "1.0", Cr: "1.0-1"}, hi + 2, name="after stage-2 import: scan with a requiring package")
     w.verify("after stage-2 import: via from new requirement")
-    pl = w.plan(hi + 3, 5)
-    verify_asof(w, hi + 2, w.m.exposures(day=hi + 2), w.m.summary(day=hi + 2), {d: w.m.dep_json(d) for d in ("d1", "d2")}, tag="after stage-2 import (later day)")
+    snap = w.m.copy()
+    w.plan(hi + 3, 5)
+    verify_asof(w, hi + 2, snap.exposures(day=hi + 2), snap.summary(day=hi + 2), {d: snap.dep_json(d) for d in ("d1", "d2")}, tag="after stage-2 import (later day)")
 
 
 # ----------------------------------------------------------------- adversarial dependency graphs
