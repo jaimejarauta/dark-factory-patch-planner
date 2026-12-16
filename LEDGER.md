@@ -254,21 +254,21 @@ Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a o
 ## Stage 3: exposure track
 
 - **Start:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's stage 3 start message (room msg a1c23f03).
-- **Base revision:** 9417d53.
-- **End:** in progress. Stage 3 items and seat commits will be added as each handoff lands.
+- **Base revision:** 9417d53. **Final revision:** fa8e83a.
+- **End:** 2026-12-16 03:04 CET (Europe/Madrid), when the Verifier accepted fa8e83a (msg ccf25600). The Lead's formal close time is to be confirmed by the Lead.
 
 ### Items
 
 | Item | Work | Seat | Status |
 |---|---|---|---|
-| S3-00 | copy of stage 2 (base 9417d53) | lead | in progress |
-| S3-01 | service | builder-a | in progress |
-| S3-02 | domain | builder-b | in progress |
-| S3-03 | planner B | builder-b | in progress |
-| S3-04 | planner A | builder-a | in progress |
-| S3-05 | verification | verifier | in progress |
-| S3-06 | rig and bake-off | evaluator | in progress (started; stage 3 starting policy built, baselines running) |
-| S3-07 | record keeping | historian | in progress |
+| S3-00 | copy of stage 2 (base 9417d53) | lead | done |
+| S3-01 | service | builder-a | done |
+| S3-02 | domain | builder-b | done |
+| S3-03 | planner B | builder-b | done |
+| S3-04 | planner A | builder-a | done |
+| S3-05 | verification | verifier | done |
+| S3-06 | rig and bake-off | evaluator | done: 3.5k? baselines (36 quarters), bake-off, fa8e83a score |
+| S3-07 | record keeping | historian | done |
 
 ### Stage 3 baseline (S3-06, evaluator, room msg 16f3ab4f)
 
@@ -280,9 +280,9 @@ Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 larg
 
 | Commit | Room message | Seat | Item |
 |---|---|---|---|
-| a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests; not yet scored by the Evaluator. |
-| 011dbc7 | Lead handoff S3-B, msg 425f5ca5 | builder-b (`jaime.jarauta/builder-b-qc82`) | S3-03 stage 3 planner, variant B: rule 3 on every step, joint sets by branch-and-bound for rule 4, speed-only domain changes (room msg e8100ebc). Builder-b's own checks: 0 breaks on 3,500 small worlds; timing 193 to 312 ms at full volume; not yet scored by the Evaluator. |
-| 5611cae | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-04 stage 3 planner, variant A: requirement-aware scoring, smallest companion sets for rule 4, joint check per deployment (room msg 02987d12). Builder-a's own simulator: 0.940 of the starting policy with requirements, 0.918 without; not yet scored by the Evaluator. |
+| a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests. Scored 8.2 by the Evaluator (first stage 3 score). |
+| 011dbc7 | Lead handoff S3-B, msg 425f5ca5 | builder-b (`jaime.jarauta/builder-b-qc82`) | S3-03 stage 3 planner, variant B: rule 3 on every step, joint sets by branch-and-bound for rule 4, speed-only domain changes (room msg e8100ebc). Builder-b's own checks: 0 breaks on 3,500 small worlds; timing 193 to 312 ms at full volume. Scored 24.0 by the Evaluator; lost the bake-off to A. |
+| 5611cae | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-04 stage 3 planner, variant A: requirement-aware scoring, smallest companion sets for rule 4, joint check per deployment (room msg 02987d12). Builder-a's own simulator: 0.940 of the starting policy with requirements. Scored 64.8 by the Evaluator and won the bake-off; kept as the planner. |
 | 189b826 | Lead handoff S3-08, msg 9a06f2a5 (covers Verifier msgs 16facbf4 and 9e69947c) | builder-a | S3-08 promotes planner A to `app/planner.py`, removes the PLANNER switch, and fixes the Verifier's two defects with a 0.2 s plan budget, bit-mask guard and memoized set search (room msg 7d85327c). Builder-a's checks: 119 tests pass; plan worst 545 ms in-process; 155 ms over HTTP in a clean container under heavy load. Not yet re-scored by the Evaluator or accepted by the Verifier. |
 | b635ef4 | Lead msgs 1aa413b0 and a29a9e71; Evaluator veto 97c1c4a6; Verifier 622d1ce1 | builder-a | S3-11 budget fix on top of 15055b9: budget measured from request start, PLAN_SECONDS 0.6, HARD_SECONDS 0.75, rule 4 may be left short after the hard stop (room msg 341b37d6). Builder-a's checks: 119 tests pass; simulator unchanged at 0.9395; no scoring cut-offs at half budget. Not yet re-scored by the Evaluator or accepted by the Verifier. |
 | fa8e83a | Lead msg 5fba4389; Verifier FAIL 1 in reject-b635ef4.md | builder-a | S3-12 fix for the concentrated-shape time: scoring deadline checked every 16 classes in `planner._fast`, plan budget counted from request arrival (room msg 28ad196b). Builder-a's clean build at 2 vCPU / 3 GiB over HTTP: POST /plans 295 ms (plain), 393 ms (heron), 387 ms (crane) with 49 reads in flight, reads at most 348 ms. Not yet re-verified by the Verifier or re-scored by the Evaluator. Graph rule-4 gap stays a known limit (not done). |
