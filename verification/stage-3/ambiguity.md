@@ -25,3 +25,10 @@ Stage-1 and stage-2 points (`../stage-1/ambiguity.md`, `../stage-2/ambiguity.md`
 | 19 | Starting policy: "fewest upgrades" ties, walk restart granularity | full walks repeated while one adds; ties by package order then oldest versions | used for loss INFO only. |
 | 20 | Rule 4 when the planner stops its search on a time budget | still a FAIL when my oracle shows a closing set that fits | rule 4 has no exception for search effort; the 1 s limit and rule 4 both bind. My oracle reports only sets it has found and checked, so every rule-4 FAIL names a concrete counterexample. |
 | 21 | Rule 4 on large worlds where my oracle cannot search exhaustively | no FAIL from absence of evidence | the oracle reports only sets it found (singles, related pairs, requirement repair, constructed trap sets); counted as `nonexhaustive`. |
+
+## Known limits accepted by the Lead
+
+| # | Limit | Decision | Evidence |
+|---|---|---|---|
+| K1 | Rule 4 on 30-deep lockstep dependency graphs (chain-heron, chain-plain, cycle-wren 30×100; chain-crane 10×300): plans stop at 100–300 slots while a full-chain set still fits | Accepted as a known limit by the Lead (msg 5fba4389): these worlds are far outside generated data. The section still runs; its rule-4 FAILs are reported, not counted against the verdict. My reading in point 20 stays as written, overruled for these worlds only. | reject-b635ef4.md; `checks.py <url> --heavy graphs` |
+| K2 | Several concurrent heavy plans on ~180k-exposure worlds can exceed 1 s | Accepted as a known limit by the Lead (msg 6beb9435) | Builder A, S3-11 report |
