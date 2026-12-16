@@ -93,6 +93,7 @@
   .pill.overdue { color: var(--overdue); background: var(--overdue-bg); }
   .pill.open { color: var(--open); background: var(--open-bg); }
   .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+  .via { display: block; font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
   .loading-bar { height: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 200% 100%; animation: slide 1s linear infinite; }
   @keyframes slide { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) { .loading-bar { animation: none; background: var(--accent); opacity: .5; } }
@@ -269,6 +270,16 @@
     $("summary").hidden = false;
   }
 
+  // The top-level packages that bring the exposure's package in (stage 3 `via`). Nothing
+  // when the field is absent or the package is itself the only top-level one.
+  function viaText(e) {
+    if (!Array.isArray(e.via)) return "";
+    var names = e.via.filter(function (n) { return typeof n === "string"; });
+    if (names.length === 0) return "not reached from a top-level package";
+    if (names.length === 1 && names[0] === e.package) return "";
+    return "via " + names.join(", ");
+  }
+
   function renderExposures(list, hasMore) {
     while (rows.firstChild) rows.removeChild(rows.firstChild);
     var eco = ecoSelect.value;
@@ -283,6 +294,14 @@
       pkgText.setAttribute("data-testid", id + "-package");
       pkgText.textContent = e.ecosystem + " " + e.package;
       pkg.appendChild(pkgText);
+      var via = viaText(e);
+      if (via) {
+        var viaLine = document.createElement("span");
+        viaLine.className = "via";
+        viaLine.setAttribute("data-testid", id + "-via");
+        viaLine.textContent = via;
+        pkg.appendChild(viaLine);
+      }
       tr.appendChild(pkg);
 
       tr.appendChild(cell(e.deployment_id, "mono", "Deployment"));

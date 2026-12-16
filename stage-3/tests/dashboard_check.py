@@ -1,4 +1,4 @@
-"""Browser check of the dashboard against a running stage-2 service, with screenshots.
+"""Browser check of the dashboard against a running stage-3 service, with screenshots.
 
 Needs Playwright (not part of the service). Seed the service first with tests/demo_data.py:
 
@@ -9,7 +9,7 @@ Set CHROMIUM=<path to a chromium binary> if Playwright's own browser is not inst
 
 It checks every data-testid and state the stage 2 spec names: nothing of the fleet before a
 successful open, the error for an unknown and for a non-ops token, the summary and the first
-50 exposures in order, the ecosystem filter, refresh keeping token and filter, the empty and
+50 exposures in order (with `via` when another package brings one in), the ecosystem filter, refresh keeping token and filter, the empty and
 loading states, narrow widths, and that the page loads nothing from another host.
 """
 from __future__ import annotations
@@ -50,6 +50,17 @@ def check_rows(page, want):
                for k in ("package", "version", "due", "state")}
         assert got == {"package": f"{e['ecosystem']} {e['package']}", "version": e["version"],
                        "due": str(e["fix_by"]), "state": state}, (rid, got)
+        # Stage 3 `via`, under the package name; nothing when the package is top-level alone.
+        via = e.get("via")
+        if via is None or via == [e["package"]]:
+            want_via = None
+        elif via == []:
+            want_via = "not reached from a top-level package"
+        else:
+            want_via = "via " + ", ".join(via)
+        shown = page.get_by_test_id(f"{rid}-via")
+        got_via = shown.inner_text().strip() if shown.count() else None
+        assert got_via == want_via, (rid, got_via, want_via)
 
 
 def main(argv):
@@ -130,6 +141,23 @@ def main(argv):
                 "() => document.querySelectorAll('[data-testid=\"exposures\"] > *').length === 0")
             assert visible_testids(page, "summary-")  # the summary stays
             page.screenshot(path=f"{shots}/{tag}-6-no-matching.png", full_page=True)
+
+            # `via` cases the demo fleet does not have (the answer is replaced): a package no
+            # top-level package reaches (a requirement cycle), two top-level packages, and an
+            # answer without `via` (a stage-2 record).
+            fake = [dict(deployment_id="d1", advisory_id=f"A{i}", ecosystem="plain", package=p,
+                         version="1.0.0", fix_by=30, exploited=False, overdue=False, **extra)
+                    for i, (p, extra) in enumerate((("libz", {"via": []}),
+                                                    ("libz", {"via": ["api", "worker"]}),
+                                                    ("libz", {})))]
+            page.route("**/exposures?*ecosystem=plain*", lambda route: route.fulfill(
+                status=200, content_type="application/json",
+                body=json.dumps({"exposures": fake, "has_more": False})))
+            page.get_by_test_id("exposures-ecosystem").select_option("plain")
+            page.wait_for_function(
+                "() => document.querySelectorAll('[data-testid=\"exposures\"] > *').length === 3")
+            check_rows(page, fake)
+            page.screenshot(path=f"{shots}/{tag}-6b-via-cases.png", full_page=True)
 
             # A failed filter change takes the stale rows away; the select keeps its choice.
             page.route("**/exposures?*ecosystem=crane*", lambda route: route.fulfill(

@@ -1,5 +1,6 @@
-"""Fill a running stage-2 service with a small demo fleet, so the dashboard has something to
-show: packages in all four ecosystems, open, overdue and exploited exposures.
+"""Fill a running stage-3 service with a small demo fleet, so the dashboard has something to
+show: packages in all four ecosystems, open, overdue and exploited exposures, and packages
+brought in by others (the exposure's `via`, shown under the package name).
 
     python3.12 -m tests.demo_data [base_url]      (default http://127.0.0.1:8080)
 
@@ -55,16 +56,27 @@ def seed(base):
         ("heron", "yamlparse", ["5.3", "5.4.1", "6.0", "6.0.1"]),
         ("crane", "openssl", ["1.1.1n-0", "1.1.1w-0", "3.0.2-0ubuntu1", "3.0.13-0ubuntu1"]),
         ("heron", "requests", ["2.25.1", "2.31.0"]),
+        ("crane", "curl", ["7.81.0-1"]),
     ]
+    # Stage 3 requirements: (ecosystem, package, version) -> [(package, introduced, fixed)].
+    requires = {
+        ("heron", "requests", "2.25.1"): [("yamlparse", "5.0", None)],
+        ("heron", "requests", "2.31.0"): [("yamlparse", "5.4", None)],
+        ("crane", "curl", "7.81.0-1"): [("openssl", "1.1.1a", None)],
+    }
     for eco, pkg, versions in releases:
         for v in versions:
-            status, _ = call(base, "POST", "/releases",
-                             {"ecosystem": eco, "package": pkg, "version": v, "day": 0}, FEED)
+            body = {"ecosystem": eco, "package": pkg, "version": v, "day": 0}
+            reqs = requires.get((eco, pkg, v))
+            if reqs:
+                body["requires"] = [{"package": q, "range": {"introduced": lo, "fixed": hi}}
+                                    for q, lo, hi in reqs]
+            status, _ = call(base, "POST", "/releases", body, FEED)
             assert status == 201, (eco, pkg, v, status)
 
     scans = {
         "pay-api": [("plain", "libz", "1.2.11"), ("crane", "openssl", "1.1.1n-0"),
-                    ("heron", "requests", "2.25.1")],
+                    ("heron", "requests", "2.25.1"), ("crane", "curl", "7.81.0-1")],
         "pay-worker": [("wren", "http-kit", "2.3.0"), ("heron", "yamlparse", "5.3"),
                        ("crane", "openssl", "1.1.1n-0")],
         "search-api": [("wren", "http-kit", "2.3.0"), ("heron", "yamlparse", "5.4.1"),
