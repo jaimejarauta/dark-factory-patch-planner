@@ -27,7 +27,7 @@ Build the Exposure backend in four stages. Each stage is a complete HTTP service
 | `stage-2/` | Stage 2 service, final revision 731556a. Frozen after its close. |
 | `stage-3/` | Stage 3 service, closed on fa8e83a. |
 | `stage-4/` | Stage 4 service, closed on 0ef6565. |
-| `mandates/` | Base material from the starting commit 759b302. |
+| `mandates/` | One brief per seat, named by its handle (for example `mandates/builder-a-qc83.md`), from the starting commit 759b302. |
 | `verification/` | The Verifier's acceptance records per stage. |
 | `LEDGER.md` | The per-stage record: items, commits, rejections, bake-offs, scores, verdicts, usage. |
 | `LESSONS.md` | One rule per rejection, written for any project. |

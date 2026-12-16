@@ -46,13 +46,12 @@ See `LESSONS.md`. Five rules so far, from the rejections above: score every revi
 
 All times are CET (Europe/Madrid). Stage 1: started 23:32 on 2026-12-15, closed 00:12 on 2026-12-16, about 40 minutes. Stage 2: started 00:13, closed 00:46, about 33 minutes. Stage 3: started 00:46, closed 03:07 CET. Stage 4: started 03:08 CET, closed 04:25 CET (on 0ef6565), 77 minutes by the Lead's times. Per-seat time within the stage is not recorded.
 
-Usage (output tokens, from `usage.json` with the six seat sessions), recorded for stage 1 and refreshed for stage 2:
+Usage at the stage 4 close, from `usage.json` (six seat sessions; the log is per model, not per seat):
 
-- lead (sonnet 5.5): 28,331 output tokens (stage 1 run).
-- builder-a (opus 5.5): 115,700 (stage 1 run).
-- builder-b (opus 5.5): 100,498 (stage 1 run).
-- verifier (opus 5.5): 105,032 (stage 1 run).
-- evaluator (opus 5.5): 46,662 (stage 1 run).
-- historian (haiku 5.5): 27,697 (stage 1 run).
+- Opus 5.5 (4 seat sessions: builder-a, builder-b, verifier, evaluator): 1,990,127 output tokens; 476,950,997 cache-read tokens; 5,768,956 cache-write tokens.
+- Sonnet 5.5 (lead): 108,088 output tokens; 112,655,387 cache-read tokens.
+- Haiku 5.5 (historian): 132,508 output tokens; 71,797,592 cache-read tokens.
+
+The stage 1 per-seat output figures are kept for reference (recorded at the stage 1 close): lead 28,331; builder-a 115,700; builder-b 100,498; verifier 105,032; evaluator 46,662; historian 27,697.
 
 Dollar spend per seat is unavailable: `band usage agents --json` returns one unattributed row for all sessions, and `harness usage` reports tokens only. The closing pass refreshes the totals.

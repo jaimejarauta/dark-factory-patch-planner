@@ -357,7 +357,7 @@ At 2 vCPU / 3 GiB over HTTP, fresh seeds 2032188 and 7671532, all three profiles
 - **Accepted:** final revision `fa8e83a`. Verifier ACCEPT (msg ccf25600, 03:04 CET); Evaluator 64.7, no veto (msg 6c01f292); shipped suite isolated PASS; stage-1/ and stage-2/ unchanged since 731556a. The Lead's close message (msg 60e3f24d) asked for this record now; its formal close time is the Lead's to post.
 - **Known limits, in the register:** K1, rule 4 on 30-deep lockstep graphs (plan times there were 588 to 937 ms at b635ef4, not rerun at fa8e83a). K2, several concurrent heavy plans on about 180k-exposure worlds.
 - **Usage:** `usage.json` refreshed with the six-seat excludes, 6 sessions (commit recorded with this close).
-- **Board task states, as of the close.** The board showed every task as Pending. The actual states, from this ledger:
+- **Board task states, as of the close.** At the stage 3 close the board showed every task in an open state, so the states below come from this ledger:
 
 | Task | Item | Actual state |
 |---|---|---|
@@ -381,7 +381,7 @@ At 2 vCPU / 3 GiB over HTTP, fresh seeds 2032188 and 7671532, all three profiles
 | #31 | S3-11, budget to the limit | done: b635ef4 (rejected, FAIL 1), superseded |
 | #32 | S3-12, concentrated timing | done: fa8e83a, accepted |
 
-The Lead confirmed #9 and #29 (msg 0764aa87) and reports all board tasks #1 to #32 closed. The board's Pending statuses belong to the Lead and the seats, so I have not changed them.
+The Lead confirmed #9 and #29 (msg 0764aa87) and reports all board tasks #1 to #32 closed. The board statuses belong to the Lead and the seats, so I have not changed them.
 
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
@@ -428,6 +428,10 @@ Paired against ef4bcab on the same quarters (PLANNER=b at 1c27975), default quar
 ### Stage 4 Verifier ACCEPT of 0ef6565 (verifier, room msg 6e435994)
 
 **ACCEPT 0ef6565** (S4-03, record 3afcae6; details in `verification/stage-4/accept-0ef6565.md`). The 3a9f378 rejection is fixed: at full volume, 50 reads in flight in three bursts, as_of at most 411 ms and known at most 634 ms, zero reads over 1 s (3a9f378 reached 1,736 and 2,312 ms). Own checks in a clean 2 CPU / 3 GiB container: 16,525 PASS, 0 FAIL (replay oracle on every as_of and known pair, amendments and withdrawals, `since`, late scans, acceptances, random failed-upgrade worlds, stage-3 import from the frozen fa8e83a image, traps). Timing at full volume: quarter plans at most 490 ms, reads at most 310 ms, loss ratio 0.989 against the starting policy; concentrated plans 376 to 419 ms, reads during a plan at most 408 ms. Durability: graceful restart (12,707 acknowledged answers) and SIGKILL mid-storm (21,172) both repeated every answer; as_of and known identical. Dashboard 0 FAIL at both widths, with an accepted exposure in the data. PORT=9000 and offline start fine; shipped stage-4 suite isolated 6 passed; stages 1 to 3 unchanged from fa8e83a. Not rerun per the Lead: graph worlds (known limit K1).
+
+### Stage 4 board tasks, as the board showed them at the close (historian)
+
+All nine stage 4 tasks read **Completed** on the board: #33 S4-01 (builder-b), #34 S4-02 (builder-a), #35 S4-03 (verifier), #36 S4-04 (evaluator), #37 S4-05 (historian, this record), #38 S4-06 (builder-a), #39 S4-07 (builder-b), #40 S4-08 (builder-a), #41 S4-09 (builder-a). The Lead closes them; I have not changed any board status.
 
 Stage 4 commits:
 
