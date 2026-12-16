@@ -333,6 +333,10 @@ Passes: 21,952 PASS across traps, rules 3 and 4 on 150 small worlds, plans, slot
 
 Reproduce: `python3 -I verification/stage-3/checks.py <url> --heavy concentrated,graphs`. Status: rejected; the fix goes to the S3-11 follow-up with builder-a and builder-b.
 
+### Stage 3 score of fa8e83a (S3-06, evaluator, room msg 6c01f292)
+
+In-process, the same 30 fresh default quarters: mean **64.7** (previous 64.7 at b635ef4). By profile: standard 56.4, shared 68.2, staggered 69.4. Largest quarters: 74.5 / 78.5 / 69.0 and 66.2 / 67.2 / 61.8. Zero quarters broke a rule. Paired against b635ef4: −0.05 (standard error 0.06); against 5611cae: −0.13 (standard error 0.13); both noise. Worst plan in-process 341 ms, with four quarters running at once. No veto. The Verifier's timing run on fa8e83a is next; the Evaluator will not run anything heavy until it ends.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
