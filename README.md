@@ -1,6 +1,4 @@
-# Exposure: result repository (draft)
-
-Draft written during stage 3. The closing pass updates the stage 3 and stage 4 status.
+# Exposure: result repository
 
 ## Who built it
 
@@ -51,4 +49,4 @@ Stage 2 and stage 3 also have a dashboard at `/dashboard`, needing an ops token.
 - Stage 1: closed at 00:12 CET (2026-12-16) on 4a3a16d. Verifier accepted; HTTP score 57.7.
 - Stage 2: closed at 00:46 CET (2026-12-16) on 731556a. Verifier accepted; HTTP score 65.7.
 - Stage 3: closed at 03:07 CET (2026-12-16) on fa8e83a. Verifier accepted; Evaluator 64.7 in-process, 61.8 on two new seeds over HTTP.
-- Stage 4: closed at 04:25 CET (2026-12-16) on 0ef6565. Lead rejected 3a9f378 on past-day read latency; fixed in 770576e (S4-08). Planner B is the default (0ef6565, S4-09) after the bake-off: mean 57.6 against 55.6 for the previous default, no profile loses. Verifier accepted 0ef6565 (3afcae6).
+- Stage 4: closed at 04:25 CET (2026-12-16) on 0ef6565. Verifier rejected 3a9f378 on past-day read latency; fixed in 770576e (S4-08). Planner B is the default (0ef6565, S4-09) after the bake-off: mean 57.6 against 55.6 for the previous default, no profile loses. Verifier accepted 0ef6565 (3afcae6).
