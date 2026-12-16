@@ -417,6 +417,10 @@ Same quarters for each row. Default planner (ef4bcab) on 10 default quarters: 50
 
 Evaluator's pick: **B**. It wins on every interrupted quarter and gains about 75% more than A. The Evaluator is now checking B on the other three profiles, on 36 quarters, for about 20 more minutes. Final choice follows that check.
 
+### Stage 4 bake-off decided: keep B (evaluator, room msg 4b9f3ed7)
+
+Paired against ef4bcab on the same quarters (PLANNER=b at 1c27975), default quarters (10) then largest (2): standard 52.15 to 52.27 (+0.12, se 0.41) then 56.35 to 57.70 (+1.35); shared 58.01 to 59.01 (+1.00, se 1.03) then 65.05 to 65.70 (+0.65); staggered 61.73 to 61.71 (−0.02, se 0.27) then 64.45 to 66.10 (+1.65); interrupted 50.53 to 57.25 (+6.72, se 0.79) then 56.60 to 62.20 (+5.60). Stage 4 mean with B: **57.6**, up from 55.6. Zero rule breaks on 48 quarters; worst plan 485 ms in-process with four runs in parallel. The service change in 1c27975 alone leaves the score unchanged (a check quarter loses exactly what ef4bcab loses). The Evaluator is checking that 0ef6565 (B as default) plays exactly like PLANNER=b on 15 of these quarters (about 8 minutes, timing held).
+
 Stage 4 commits:
 
 | Commit | Item | Seat | Note |
