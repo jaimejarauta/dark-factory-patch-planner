@@ -293,6 +293,17 @@ Service a695675, in-process on this Mac, 10 fresh default seeds in all 3 profile
 
 Planner B at 011dbc7, in-process on the same 30 fresh default quarters (10 seeds, 3 profiles): mean **24.0** (previous 8.2 at a695675). By profile: standard 29.2, shared 23.5, staggered 19.4. Largest quarters: standard 43.8 / 23.2, shared 29.9 / 20.8, staggered 22.0 / 18.4. Zero quarters broke a rule, and none scored lower than at a695675. Worst POST /plans 282 ms (largest quarter, shared profile). No veto. The bake-off against planner A at 5611cae is next.
 
+### Stage 3 bake-off (S3-06, evaluator, room msg ae9ee8a4)
+
+In-process, the service's own code, the same 36 fresh quarters for both planners. Zero quarters broke a rule in either variant; rule 3, rule 4 with the exact search, `via` and `as_of` all pass the audit.
+
+| Variant | Default mean (30) | Standard | Shared | Staggered | Largest (6) | Worst POST /plans (Mac) |
+|---|---|---|---|---|---|---|
+| **PLANNER=a (5611cae, winner)** | **64.8** | 56.7 | 68.3 | 69.3 | 62.3 to 78.7 | 488 ms |
+| PLANNER=b (011dbc7) | 24.0 | 29.2 | 23.5 | 19.4 | 18.4 to 43.8 | 331 ms |
+
+A beats B on all 30 default quarters, by 40.8 points on average (standard error 2.6), and on all six largest. B wins no quarter. Decision (evaluator): keep A as `app/planner.py` and delete B's planner. Condition: latency. A's worst plan is 488 ms in-process on this Mac, close to half the 1 s limit before 2 vCPU; the evaluator will time A over HTTP at 2 vCPU after the Verifier's heavy run. If it goes over about 700 ms there, A needs a time cap or a faster path before acceptance. Deleting B's planner is builder-b's job.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
