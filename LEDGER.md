@@ -399,4 +399,10 @@ Recorded as each stage 3 handoff lands.
 |---|---|---|
 | S4-05 stage 4 record (historian, Lead handoff msg e028970a) | historian | in progress: ledger, lessons and usage kept current as items land; README and FACTORY drafts updated for closing |
 
+Stage 4 commits:
+
+| Commit | Item | Seat | Note |
+|---|---|---|---|
+| f5999c4 | S4-02 | builder-a (`jaime.jarauta/builder-a-qc83`) | Stage 4 service on base 1131200 (builder-b's domain). Adds history by moment, late scans up to 14 days back, amendments and withdrawals, flags with `since`, acceptances, `known` with `as_of`, export v4 with imports of v1 to v4 (room msg 72c8599e). Builder-a's checks: 144 unit tests OK; 150 random histories and 40 export round trips against a brute-force oracle (168k views, no mismatch reported in the message); clean container from `git archive` healthy and surviving kill; timing on the concentrated world in the container: plan 382 ms, reads at most 394 ms. Not yet verified by the Verifier or scored by the Evaluator. |
+
 Stage 4 items from the other seats will be listed here as the Lead's handoffs land.
