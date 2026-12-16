@@ -395,4 +395,8 @@ Recorded as each stage 3 handoff lands.
 - **Base revision:** c32de8e (copy of fa8e83a, the final stage 3 revision).
 - **End:** in progress. Stage 4 items and seat commits will be added as each handoff lands.
 
-Items to be listed from the Lead's stage 4 handoffs.
+| Item | Owner | State |
+|---|---|---|
+| S4-05 stage 4 record (historian, Lead handoff msg e028970a) | historian | in progress: ledger, lessons and usage kept current as items land; README and FACTORY drafts updated for closing |
+
+Stage 4 items from the other seats will be listed here as the Lead's handoffs land.
