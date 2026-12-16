@@ -388,3 +388,11 @@ Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 5
 ### Commits, rejections, bake-offs, verdicts, usage
 
 Recorded as each stage 3 handoff lands.
+
+## Stage 4: exposure track
+
+- **Start:** 2026-12-16 03:08 CET (Europe/Madrid), per the Lead's stage 4 start message (room msg d7c30538).
+- **Base revision:** c32de8e (copy of fa8e83a, the final stage 3 revision).
+- **End:** in progress. Stage 4 items and seat commits will be added as each handoff lands.
+
+Items to be listed from the Lead's stage 4 handoffs.
