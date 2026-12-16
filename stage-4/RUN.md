@@ -5,7 +5,9 @@ Stage 4 adds advisory amendments and withdrawals (`POST /advisories/{id}/amendme
 highest day) that change the past, `known` beside `as_of` on `GET /exposures` and
 `GET /summary` (the day as the service knew it then), accepted risk (`POST /acceptances`;
 `accepted_until` on exposures, weight 0 and never overdue while accepted, left out of plans
-on their day), and import of a stage-3 export.
+on their day), and import of a stage-3 export. Plans learn which teams did not carry out
+their last plan's upgrades (no later scan reported them): for 3 days such a team's exposures
+are planned after other teams', while rule 4 still gives it any slot left over.
 
 Stage 3 added requirements between packages (`requires` on releases, `via` on exposures),
 plans under the new rules 3 and 4, reading the past with `as_of` (exposures, summary,
@@ -75,7 +77,7 @@ python3.12 -m tests.load http://127.0.0.1:8080     # against a running service
 | `app/state.py` | state and operations, history by moment: every accepted change gets a sequence number; each deployment keeps its scans and each advisory its revisions by (day, sequence); exposure spans per deployment and advisory are kept incrementally and recomputed for one deployment when a late scan arrives; `as_of` reads the span open at the end of the day; `known` leaves out what was accepted after the first request with a later day; flags (`since`) and acceptances |
 | `app/store.py` | durability: base document + append-only journal, replayed at start |
 | `app/planning.py` | calls the planner and enforces rules 3 and 4 on its result (stage 3: requirements hold after a deployment's upgrades; a plan below its slots leaves no allowed set of upgrades that closes an exposure); keeps a valid plan as it is; the stage-3 starting policy when there is no planner. Rule 3 for single upgrades as bit masks over releases; sets of upgrades by a short search, then one pruned to arc consistency, memoized per deployment state |
-| `app/planner.py` | the plan policy (variant A of the stage 3 bake-off): expected cost over a short horizon, shared groups and plain upgrades by value per slot, requirement-aware versions, companion sets for fixes that need them |
+| `app/planner.py` | the plan policy (variant A of the stage 3 bake-off; stage 4: teams that did not carry out their last plan, from the plan outcomes the state keeps, are scored last for 3 days): expected cost over a short horizon, shared groups and plain upgrades by value per slot, requirement-aware versions, companion sets for fixes that need them |
 | `app/domain.py`, `app/dashboard.html` | ecosystem versions, requirements and `via`, domain values; the dashboard page |
 
 Durability: every accepted request (and every refusal under an `Idempotency-Key`) is

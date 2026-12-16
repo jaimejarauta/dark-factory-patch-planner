@@ -61,9 +61,7 @@ _hard = None   # perf_counter time at which the current plan request stops addin
 
 def _load():
     global _planner, _planner_name
-    # S4-06 bake-off: PLANNER=a or b selects a variant; anything else the current planner
-    name = {"a": "app.planner_a", "b": "app.planner_b"}.get(
-        os.environ.get("PLANNER", "").strip().lower(), "app.planner")
+    name = "app.planner"
     if _planner_name != name:
         _planner_name = name
         try:

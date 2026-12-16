@@ -1,5 +1,12 @@
 """Patch plan policy for stages 3 and 4 (variant A, chosen in the stage 3 bake-off).
 
+Stage 4, teams that do not carry out upgrades (variant B of the S4-06/S4-07 bake-off): a
+team whose latest earlier plan had upgrades, none of them carried out (Snapshot.outcomes),
+within AWAY_DAYS days, is "away": its exposures are left out of the snapshot this policy
+scores, so other teams' upgrades take the slots first. The guard (planning.enforce) still
+gets the whole snapshot and fills any slot left with allowed upgrades, the away teams'
+included: rule 4 holds, and an away team only loses slots to other teams.
+
 Stage 4: exposures accepted on the plan's day (accepted_until >= day) are left out before
 anything else, as the starting policy and rule 4 leave them out. Amendments, withdrawals and
 late exploits need nothing here: the snapshot carries each advisory's current ranges and
@@ -306,7 +313,39 @@ CHECK_EXPOSURES = 20_000
 GROUP_SAMPLE = 12
 
 
+AWAY_DAYS = 3
+
+
+def away_teams(snapshot: Snapshot, day: int) -> set:
+    """Teams whose latest plan before `day` had upgrades, none carried out, within AWAY_DAYS."""
+    away = set()
+    for team, entries in (getattr(snapshot, "outcomes", None) or {}).items():
+        last = None
+        for entry in entries:
+            if entry[0] < day:
+                last = entry
+        if last is None:
+            continue
+        plan_day, planned, carried_out = last[0], last[1], last[2]
+        if planned > 0 and carried_out == 0 and day - plan_day <= AWAY_DAYS:
+            away.add(team)
+    return away
+
+
 def plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
+    """The plan, with away teams' exposures left out of what is scored (see the module
+    doc); the guard sees the full snapshot."""
+    away = away_teams(snapshot, day) if slots > 0 else set()
+    if away:
+        deps = snapshot.deployments
+        keep = [e for e in snapshot.exposures
+                if e.deployment_id not in deps or deps[e.deployment_id].team_id not in away]
+        if len(keep) < len(snapshot.exposures):
+            snapshot = replace(snapshot, exposures=keep)
+    return _plan(snapshot, day, slots, deadline)
+
+
+def _plan(snapshot: Snapshot, day: int, slots: int, deadline=None) -> list:
     """The plan: A's scored upgrades and sets, repaired and filled by the service's guard
     (app/planning.py), or the guard's starting policy when that gains more. Searches stop
     by `deadline` (perf_counter seconds; default 80% of PLAN_SECONDS from now)."""
