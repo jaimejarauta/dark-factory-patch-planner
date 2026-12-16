@@ -281,6 +281,7 @@ Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 larg
 | Commit | Room message | Seat | Item |
 |---|---|---|---|
 | a695675 | Lead handoff S3-A | builder-a (`jaime.jarauta/builder-a-qc83`) | S3-01 stage-3 service: releases take `requires`, exposures carry `via`, `as_of` on GET /exposures, /summary and /deployments/{id}, export v3 and imports of stage 1 to 3, guard and starting policy (room msg 43dc8b5a). Verified in-process: 110 tests; not yet scored by the Evaluator. |
+| 011dbc7 | Lead handoff S3-B, msg 425f5ca5 | builder-b (`jaime.jarauta/builder-b-qc82`) | S3-03 stage 3 planner, variant B: rule 3 on every step, joint sets by branch-and-bound for rule 4, speed-only domain changes (room msg e8100ebc). Builder-b's own checks: 0 breaks on 3,500 small worlds; timing 193 to 312 ms at full volume; not yet scored by the Evaluator. |
 
 ### Stage 3 first score (S3-06, evaluator, room msg 63e96e84)
 
