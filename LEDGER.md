@@ -304,6 +304,10 @@ In-process, the service's own code, the same 36 fresh quarters for both planners
 
 A beats B on all 30 default quarters, by 40.8 points on average (standard error 2.6), and on all six largest. B wins no quarter. Decision (evaluator): keep A as `app/planner.py` and delete B's planner. Condition: latency. A's worst plan is 488 ms in-process on this Mac, close to half the 1 s limit before 2 vCPU; the evaluator will time A over HTTP at 2 vCPU after the Verifier's heavy run. If it goes over about 700 ms there, A needs a time cap or a faster path before acceptance. Deleting B's planner is builder-b's job.
 
+### Stage 3 planner A over HTTP (S3-06, evaluator, room msg 2e687783)
+
+Planner A at 5611cae (`PLANNER=a`) over HTTP at 2 vCPU / 3 GiB, on its worst default seed 1885436 in all three profiles, plus largest seed 9095366 standard. Losses identical to the in-process runs on all four quarters: 47.8, 63.5, 59.6, and largest 69.0. Worst POST /plans 216 ms; every other request 29 ms at most. The earlier 488 ms came from ten in-process runs competing for cores on this Mac. Risk left open: the Verifier's trap shapes take 1.4 to 2.6 s, which is over the 1 s limit; the Lead has assigned the Verifier's two defects to be fixed before promotion (S3-08).
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
