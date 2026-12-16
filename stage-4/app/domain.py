@@ -269,6 +269,9 @@ class Advisory:
     likelihood: int
     published_day: int
     exploited_day: Optional[int]
+    # stage 4: the day of the last amendment, and of the withdrawal (None when there is none)
+    amended_day: Optional[int] = None
+    withdrawn_day: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -288,6 +291,8 @@ class Exposure:
     package: PackageId
     opened_day: int
     fix_by: int
+    # stage 4: the highest `until` among the acceptances covering the day read, or None
+    accepted_until: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -305,6 +310,10 @@ class Snapshot:
     yanked: frozenset = field(default_factory=frozenset)
     # (package, version) -> the requirements its release lists; absent = requires nothing.
     requires: Mapping = field(default_factory=dict)
+    # stage 4: (deployment_id, advisory_id) -> ((from_day, until), ...) of acceptances that
+    # cover days after the plan day (exposures accepted on the plan day are not in
+    # `exposures`). The weight is 0 on the days they cover.
+    accepted: Mapping = field(default_factory=dict)
 
 
 # ---- Stage 3: requirements between packages ----------------------------------------------
@@ -391,11 +400,101 @@ def via(packages: Mapping[PackageId, Version], requires: Mapping,
     return via_all(packages, requires)[target]
 
 
+def is_accepted(exposure: Exposure, day: int) -> bool:
+    """Accepted on `day` (stage 4, accepted risk). `accepted_until` is set for the day the
+    record was read; an acceptance covering that day covers every day up to its until."""
+    return exposure.accepted_until is not None and day <= exposure.accepted_until
+
+
+def is_overdue(exposure: Exposure, day: int) -> bool:
+    """Overdue on `day`: later than fix_by and not accepted on that day (stage 4)."""
+    return day > exposure.fix_by and not is_accepted(exposure, day)
+
+
 def weight(exposure: Exposure, advisory: Advisory, criticality: int, day: int) -> int:
-    """Weight of an open exposure on `day` (stage 1 spec section 11)."""
+    """Weight of an open exposure on `day` (stage 1 spec section 11; 0 on a day it is
+    accepted, stage 4)."""
+    if is_accepted(exposure, day):
+        return 0
     w = criticality * advisory.severity
     if advisory.exploited_day is not None and advisory.exploited_day <= day:
         w *= 10
     if day > exposure.fix_by:
         w *= 5
     return w
+
+
+# ---- Stage 4: revisions, late scans and accepted risk --------------------------------------
+#
+# Requests are ordered by `day`, and requests with the same day by the order the service
+# accepted them: a Moment is (day, sequence number), compared as a tuple.
+Moment = tuple  # (int, int)
+
+
+@dataclass(frozen=True)
+class AdvisoryRevision:
+    """An advisory from `moment` on: its ranges and severity, or ranges None once withdrawn.
+    An advisory's history is its revisions sorted by moment; the first is its publication."""
+    moment: Moment
+    ranges: Optional[tuple]
+    severity: int
+
+
+def advisory_at(revisions: Sequence[AdvisoryRevision], moment: Moment):
+    """The revision in force at `moment`: the last one at or before it. None before the
+    publication and from the withdrawal on (the advisory covers nothing then)."""
+    lo, hi = 0, len(revisions)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if revisions[mid].moment <= moment:
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo == 0:
+        return None
+    r = revisions[lo - 1]
+    return None if r.ranges is None else r
+
+
+def exposure_spans(scans: Sequence, revisions: Sequence[AdvisoryRevision], package: PackageId):
+    """When rule 2 holds for one deployment and one advisory, by moment (stage 4, exposures
+    over time). scans: [(moment, {package: Version})] of the deployment, sorted by moment;
+    each replaces what it runs until the next. revisions: the advisory's history.
+    Returns [(open moment, close moment or None while it still holds)], oldest first; an
+    exposure's opened_day is its open moment's day. A reference for tests and oracles."""
+    events = [(m, 0, pk) for m, pk in scans] + [(r.moment, 1, r) for r in revisions]
+    events.sort(key=lambda e: (e[0], e[1]))
+    running = None   # version of the package at the current moment, or None
+    rev = None       # revision in force (None: not published yet, or withdrawn)
+    spans = []
+    holding = False
+    for m, kind, x in events:
+        if kind == 0:
+            running = x.get(package)
+        else:
+            rev = None if x.ranges is None else x
+        now = running is not None and rev is not None and in_ranges(running, rev.ranges)
+        if now and not holding:
+            spans.append([m, None])
+        elif holding and not now:
+            spans[-1][1] = m
+        holding = now
+    return [tuple(sp) for sp in spans]
+
+
+@dataclass(frozen=True)
+class Acceptance:
+    deployment_id: str
+    advisory_id: str
+    from_day: int
+    until: int
+
+
+def accepted_until(acceptances: Sequence[Acceptance], day: int) -> Optional[int]:
+    """The highest `until` among the acceptances covering `day` (from_day <= day <= until),
+    or None (stage 4, accepted risk)."""
+    best = None
+    for a in acceptances:
+        if a.from_day <= day <= a.until and (best is None or a.until > best):
+            best = a.until
+    return best
