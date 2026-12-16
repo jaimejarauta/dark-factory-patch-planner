@@ -25,8 +25,8 @@ Build the Exposure backend in four stages. Each stage is a complete HTTP service
 |---|---|
 | `stage-1/` | Stage 1 service, final revision 4a3a16d. Frozen after its close. |
 | `stage-2/` | Stage 2 service, final revision 731556a. Frozen after its close. |
-| `stage-3/` | Stage 3 service, in progress. Current candidate b635ef4 (S3-11). |
-| `stage-4/` | Not started. |
+| `stage-3/` | Stage 3 service, closed on fa8e83a. |
+| `stage-4/` | Stage 4 service, in progress. Current candidate 0ef6565. |
 | `mandates/` | Base material from the starting commit 759b302. |
 | `verification/` | The Verifier's acceptance records per stage. |
 | `LEDGER.md` | The per-stage record: items, commits, rejections, bake-offs, scores, verdicts, usage. |
@@ -51,4 +51,4 @@ Stage 2 and stage 3 also have a dashboard at `/dashboard`, needing an ops token.
 - Stage 1: closed at 00:12 CET (2026-12-16) on 4a3a16d. Verifier accepted; HTTP score 57.7.
 - Stage 2: closed at 00:46 CET (2026-12-16) on 731556a. Verifier accepted; HTTP score 65.7.
 - Stage 3: closed at 03:07 CET (2026-12-16) on fa8e83a. Verifier accepted; Evaluator 64.7 in-process, 61.8 on two new seeds over HTTP.
-- Stage 4: started at 03:08 CET (2026-12-16) on base c32de8e; in progress.
+- Stage 4: started 03:08 CET (2026-12-16) on base c32de8e. Lead rejected 3a9f378 on past-day read latency; fixed in 770576e (S4-08). Planner B is the default (0ef6565, S4-09) after the bake-off: mean 57.6 against 55.6 for the previous default, no profile loses. Verifier's final pass pending on 0ef6565.
