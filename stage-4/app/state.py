@@ -65,6 +65,8 @@ class State:
         self.adv_by_pkg: dict[tuple, list[str]] = {}
         self.deps_by_pkg: dict[tuple, set[str]] = {}   # package -> deployments running it now
         self.plans: dict[int, int] = {}          # day -> slots
+        self.plan_ups: dict[int, list] = {}      # day -> [[did, pkg, version, seq, done]]
+        self.pending: dict[str, list] = {}       # deployment -> its plan items not yet done
         self.idem: dict[tuple[str, str], tuple] = {}  # (caller, key) -> record
         self.requires: dict[tuple, tuple] = {}   # (package, version) -> requirements
         self.version = 0                          # bumps on every change (caches)
@@ -616,6 +618,7 @@ class State:
         scans = self.scans[did]
         if not late:
             scans.append((day, seq, new))
+            self._scan_outcomes(did, day, new)
             old = self.deployments[did].packages
             changed = sorted(p for p in set(old) | set(new) if old.get(p) != new.get(p))
             self._sync_current(did)
@@ -628,6 +631,7 @@ class State:
                                rng is not None and v is not None and domain.in_ranges(v, rng))
         else:
             scans.insert(bisect.bisect_right(scans, (day, 1 << 62)), (day, seq, new))
+            self._scan_outcomes(did, day, new)
             self.late.setdefault(did, []).append((day, seq))
             self._sync_current(did)
             self._rebuild_dep(did)
@@ -728,17 +732,56 @@ class State:
             yanked=frozenset(self.yanked),
             requires=self.requires,
             accepted=accepted,
+            outcomes=self.outcomes(day),
         )
 
     def apply_plan(self, a: dict) -> dict:
         """a = {"day", "slots", "upgrades": [[deployment_id, ecosystem, package, text], ...]}"""
-        self._begin(a["day"])
+        seq = self._begin(a["day"])
         plan = {"day": a["day"], "slots": a["slots"],
                 "upgrades": [{"deployment_id": d, "ecosystem": e, "package": p, "version": v}
                              for d, e, p, v in a["upgrades"]]}
         self.plans[a["day"]] = a["slots"]
+        self._add_plan_ups(a["day"], seq, [
+            (d, (e, p), domain.parse_version(e, v)) for d, e, p, v in a["upgrades"]])
         self._accept(a["day"])
         return {"plan": plan}
+
+    def _add_plan_ups(self, day, seq, ups) -> None:
+        items = [[d, pkg, v, seq, False, day] for d, pkg, v in ups]
+        if items:
+            self.plan_ups[day] = items
+            for it in items:
+                self.pending.setdefault(it[0], []).append(it)
+
+    def _scan_outcomes(self, did, day, packages) -> None:
+        """A scan (accepted after every plan so far) carries out the deployment's planned
+        upgrades it reports, from plans of its day or earlier."""
+        lst = self.pending.get(did)
+        if not lst:
+            return
+        keep = []
+        for it in lst:
+            if packages.get(it[1]) == it[2] and day >= it[5]:
+                it[4] = True
+            else:
+                keep.append(it)
+        self.pending[did] = keep
+
+    def outcomes(self, day) -> dict:
+        out = {}
+        for p in sorted(self.plan_ups):
+            if p >= day:
+                break
+            per = {}
+            for it in self.plan_ups[p]:
+                t = self.deployments[it[0]].team_id
+                n = per.setdefault(t, [0, 0])
+                n[0] += 1
+                n[1] += it[4]
+            for t, (n, k) in per.items():
+                out.setdefault(t, []).append((p, n, k))
+        return {t: tuple(v) for t, v in out.items()}
 
     # ---- reads -----------------------------------------------------------------------------
 
@@ -871,6 +914,8 @@ class State:
             "accepts": [[d, a, f, u, s] for (d, a), lst in sorted(self.accepts.items())
                         for f, u, s in lst],
             "plans": [[d, self.plans[d]] for d in sorted(self.plans)],
+            "plan_ups": [[d, [[it[0], it[1][0], it[1][1], _txt(it[2]), it[3]]
+                              for it in self.plan_ups[d]]] for d in sorted(self.plan_ups)],
             "idem": [[c, k, *rec] for (c, k), rec in self.idem.items()],
         }
 
@@ -939,6 +984,21 @@ class State:
             s.accepts.setdefault((_str(d), _str(a)), []).append((_int(f), _int(u), _int(q)))
         for d, slots in doc["plans"]:
             s.plans[_int(d)] = _int(slots)
+        for d, items in doc.get("plan_ups", ()):
+            for did, e, n, t, q in items:
+                if did not in s.deployments:
+                    raise ValueError("plan upgrade of an unknown deployment")
+                it = [did, (_eco(e), _str(n)), domain.parse_version(e, _str(t)), _int(q), False,
+                      _int(d)]
+                s.plan_ups.setdefault(_int(d), []).append(it)
+                # carried out when a scan accepted after the plan, dated on or after it,
+                # reported the version
+                for day, seq, pk in s.scans[did]:
+                    if seq > it[3] and day >= it[5] and pk.get(it[1]) == it[2]:
+                        it[4] = True
+                        break
+                if not it[4]:
+                    s.pending.setdefault(did, []).append(it)
         _load_idem(s, doc)
         s._rebuild_all()
         return s
