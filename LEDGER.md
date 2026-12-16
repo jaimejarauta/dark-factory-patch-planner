@@ -255,7 +255,7 @@ Addendum to stage 2, HTTP confirmation (evaluator, room msg ece5b338): 731556a o
 
 - **Start:** 2026-12-16 00:46 CET (Europe/Madrid), per the Lead's stage 3 start message (room msg a1c23f03).
 - **Base revision:** 9417d53. **Final revision:** fa8e83a.
-- **End:** 2026-12-16 03:04 CET (Europe/Madrid), when the Verifier accepted fa8e83a (msg ccf25600). The Lead's formal close time is to be confirmed by the Lead.
+- **End:** 2026-12-16 03:07 CET (Europe/Madrid), per the Lead's close message (msg 578f3925). The Verifier accepted fa8e83a at 03:04 CET (msg ccf25600). Final revision fa8e83a; record c3ec72f.
 
 ### Items
 
