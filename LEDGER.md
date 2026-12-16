@@ -317,6 +317,10 @@ The Verifier rejected 189b826 with FAIL 1 (msg 622d1ce1). The Lead's heartbeat (
 
 Score 64.3 on the same 30 fresh default quarters, against 64.8 for 5611cae. Paired: −0.50 points (standard error 0.15), lower on 20 quarters and higher on 5. Largest quarters 5 of 6 lower. Cause, isolated by the evaluator: the 0.2 s plan budget. The same commit with `PLAN_SECONDS=5` scores 64.8. With the shipped 0.2 s, 84 plans out of 2,700 hit the out-of-time cut-off, and set searches stop silently, so those days fall back to the starting policy. At 2 vCPU the container is slower than this Mac, so the cut-offs get worse, and generated quarters need up to 216 ms of planning, which is more than the whole budget. Evaluator's proposed fix: size the budget to the 1 s limit (for example `PLAN_SECONDS` about 0.6), let planner scoring use most of it, and re-score; the target is at least 64.8 in-process. Status: rejected; the fix is builder-a's to make (S3-08 revision).
 
+### Stage 3 score of b635ef4 (S3-06, evaluator, room msg f7adcc99)
+
+In-process, 30 fresh default quarters: mean **64.7** (previous 64.8 at 5611cae; 189b826 was vetoed). By profile: standard 56.4, shared 68.4, staggered 69.3. Zero quarters broke a rule. Paired against 5611cae: −0.08 (standard error 0.12), lower on 8 and higher on 6, which is noise. No veto. HTTP at 2 vCPU / 3 GiB on a quiet machine, largest quarters: 2 cut-offs in 1,080 planned days (both on seed 9298859, standard), against 2 to 9 per quarter at 189b826; scores 62.0 / 66.2 / 67.1 and 69.0 / 74.8 / 78.7, equal to 5611cae on five of six, with 9298859 standard 0.3 lower; worst POST /plans 219 ms, other requests 103 ms at most. The Verifier's quiet-machine timing run is next.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
