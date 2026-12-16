@@ -44,7 +44,7 @@ See `LESSONS.md`. Five rules so far, from the rejections above: score every revi
 
 ## Time and spend per stage
 
-All times are CET (Europe/Madrid). Stage 1: started 23:32 on 2026-12-15, closed 00:12 on 2026-12-16, about 40 minutes. Stage 2: started 00:13, closed 00:46, about 33 minutes. Stage 3: started 00:46, closed 03:07 CET. Stage 4: started 03:08 CET, in progress at the time of this update.
+All times are CET (Europe/Madrid). Stage 1: started 23:32 on 2026-12-15, closed 00:12 on 2026-12-16, about 40 minutes. Stage 2: started 00:13, closed 00:46, about 33 minutes. Stage 3: started 00:46, closed 03:07 CET. Stage 4: started 03:08 CET, closed 04:25 CET (on 0ef6565), 77 minutes by the Lead's times. Per-seat time within the stage is not recorded.
 
 Usage (output tokens, from `usage.json` with the six seat sessions), recorded for stage 1 and refreshed for stage 2:
 
