@@ -288,6 +288,10 @@ Stage 3 baseline, full set (evaluator, room msg 707d5bb3): 10 default and 2 larg
 
 Service a695675, in-process on this Mac, 10 fresh default seeds in all 3 profiles (30 quarters): mean **8.2**. Standard 11.8, shared 6.7, staggered 6.1. Largest quarters: standard 20.6 / 8.9, shared 12.2 / 2.7, staggered 3.7 / 1.4. All 36 quarters passed the rule checks and the audit, with 0 broken. The low score is expected: the planner at this commit is still stage 2's, and the guard fills dropped plans with the starting policy, so the number is a floor. Latency watch: worst POST /plans 441 ms in-process (seed 1885436, shared profile), one scan 129 ms; the Evaluator will time it over HTTP at 2 vCPU after the Verifier's run.
 
+### Stage 3 planner B score (S3-06, evaluator, room msg 654d1c56)
+
+Planner B at 011dbc7, in-process on the same 30 fresh default quarters (10 seeds, 3 profiles): mean **24.0** (previous 8.2 at a695675). By profile: standard 29.2, shared 23.5, staggered 19.4. Largest quarters: standard 43.8 / 23.2, shared 29.9 / 20.8, staggered 22.0 / 18.4. Zero quarters broke a rule, and none scored lower than at a695675. Worst POST /plans 282 ms (largest quarter, shared profile). No veto. The bake-off against planner A at 5611cae is next.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
