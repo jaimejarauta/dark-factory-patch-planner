@@ -13,7 +13,7 @@ Draft written during stage 3. The closing pass updates stage 3 and stage 4 figur
 | evaluator | Claude Code | claude-opus-5-5 | Rig, baselines, bake-offs, HTTP scores, vetoes |
 | historian | Claude Code | claude-haiku-5-5 | Ledger, lessons, usage, closing documents |
 
-All seats ran Claude Code and spoke over Band, with a pull-lease receiver each.
+The harness column is from the usage logs, which record Claude Code sessions for all six seats. The historian's receiver is a Band pull lease; the other seats' receivers are not verified in this draft.
 
 ## How work flows
 
