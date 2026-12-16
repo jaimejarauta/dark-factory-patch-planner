@@ -6,6 +6,8 @@ is refused. A package is returned as a PackageId: (ecosystem, name).
 """
 from __future__ import annotations
 
+import re
+
 from . import domain
 from .errors import invalid
 
@@ -146,13 +148,36 @@ def reset_body(b) -> dict:
 
 
 def release_body(b) -> dict:
-    obj(b, "body", ("package", "version", "day"), ("ecosystem",))
+    """A release, with its optional `requires` (stage 3): up to 10 requirements, each naming
+    another package of the release's ecosystem, at most once, and a range of its versions."""
+    obj(b, "body", ("package", "version", "day"), ("ecosystem", "requires"))
     pkg = package(b)
-    return {"package": pkg, "version": version(pkg[0], b["version"]), "day": day(b["day"])}
+    reqs = []
+    if "requires" in b:
+        rs = b["requires"]
+        if not isinstance(rs, list) or len(rs) > 10:
+            raise invalid("requires must be a list of at most 10 requirements")
+        seen = set()
+        for i, r in enumerate(rs):
+            where = f"requires[{i}]"
+            obj(r, where, ("package", "range"))
+            name = r["package"]
+            if not domain.is_package_name(name):
+                raise invalid(f"{where}.package is not a package name")
+            if name == pkg[1]:
+                raise invalid(f"{where}: a release cannot require its own package")
+            if name in seen:
+                raise invalid(f"{where}: {name} is required twice")
+            seen.add(name)
+            reqs.append(((pkg[0], name), (a_range(pkg[0], r["range"], f"{where}.range"),)))
+    return {"package": pkg, "version": version(pkg[0], b["version"]), "day": day(b["day"]),
+            "requires": tuple(reqs)}
 
 
 def yank_body(b) -> dict:
-    return release_body(b)
+    obj(b, "body", ("package", "version", "day"), ("ecosystem",))
+    pkg = package(b)
+    return {"package": pkg, "version": version(pkg[0], b["version"]), "day": day(b["day"])}
 
 
 def advisory_body(b) -> dict:
@@ -235,3 +260,11 @@ def token_body(b) -> dict:
 def plan_body(b) -> dict:
     obj(b, "body", ("day", "slots"))
     return {"day": day(b["day"]), "slots": int_in(b["slots"], "slots", 0, 1000)}
+
+
+def as_of(raw: str, low: int, high: int) -> int:
+    """The `as_of` query parameter (stage 3): a day from `low` to the highest accepted day."""
+    if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,10}", raw) or \
+            not low <= int(raw) <= high:
+        raise invalid(f"as_of must be a day from {low} to {high}")
+    return int(raw)

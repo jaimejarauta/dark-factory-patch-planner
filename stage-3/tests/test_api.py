@@ -128,7 +128,7 @@ class TestReleasesAdvisories(Base):
         st, b = self.rel("libz", "1.2.0", day=0)
         self.assertEqual(st, 201)
         self.assertEqual(b, {"release": {"ecosystem": "plain", "package": "libz", "version": "1.2.0",
-                                          "day": 0}})
+                                          "day": 0, "requires": []}})
         self.err(self.rel("libz", "1.2.0", day=1), 409, "already_released")
 
     def test_versions(self):
@@ -230,7 +230,7 @@ class TestScansExposures(Base):
                          [("A0", 5, 12), ("A1", 4, 34)])
         self.assertEqual(ex[1], {"deployment_id": "d1", "advisory_id": "A1",
                                  "ecosystem": "plain", "package": "libz",
-                                 "version": "1.0.0", "opened_day": 4, "fix_by": 34,
+                                 "version": "1.0.0", "via": ["libz"], "opened_day": 4, "fix_by": 34,
                                  "exploited": False, "overdue": False})
         # move inside A1's range: A0 closes, A1 stays open with the same fix_by
         self.scan("d1", [("libz", "1.1.0")], 6)
@@ -607,7 +607,7 @@ class TestDurability(unittest.TestCase):
                 # foreign or tampered documents are refused and change nothing
                 tampered = json.loads(json.dumps(export1))
                 tampered["state"]["max_day"] = 99
-                for doc in ({}, {"teams": []}, tampered, dict(export1, version=3), [1]):
+                for doc in ({}, {"teams": []}, tampered, dict(export1, version=4), [1]):
                     st, b = c2.post("/_test/import", doc)
                     self.assertEqual(st, 422, b)
                 self.assertEqual(c2.get("/summary", OPS), before["/summary"])

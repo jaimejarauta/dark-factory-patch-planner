@@ -42,7 +42,7 @@ class TestEcosystems(S2):
     def test_release_records_and_same_version(self):
         st, b = self.rel2("heron", "libz", "2.0")
         self.assertEqual((st, b), (201, {"release": {"ecosystem": "heron", "package": "libz",
-                                                     "version": "2.0", "day": 0}}))
+                                                     "version": "2.0", "day": 0, "requires": []}}))
         self.err(self.rel2("heron", "libz", "2.0.0"), 409, "already_released")
         self.err(self.rel2("heron", "libz", "0!2.0.0.0"), 409, "already_released")
         self.assertEqual(self.rel2("crane", "libz", "2.0")[0], 201)   # another package
@@ -296,7 +296,7 @@ class TestStage1Takeover(unittest.TestCase):
             c2 = new.client()
             self.assertEqual(c2.post("/plans", {"day": 3, "slots": 5}, OPS, "p1"), r_plan)
             doc2 = c2.get("/_test/export")[1]
-            self.assertEqual(doc2["version"], 2)
+            self.assertEqual(doc2["version"], 3)
             # a tampered stage-1 document is refused and changes nothing
             bad = json.loads(json.dumps(doc))
             bad["state"]["max_day"] = 99

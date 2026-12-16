@@ -22,7 +22,8 @@ from .state import State
 from .store import Store
 
 EXPORT_FORMAT = "exposure-service-export"
-EXPORT_VERSION = 2            # stage 2: packages carry their ecosystem; yanks and freezes
+EXPORT_VERSION = 3            # stage 3: release requirements and the history as_of reads
+STAGE2_EXPORT_VERSION = 2     # a stage-2 service's export, accepted by import
 STAGE1_EXPORT_VERSION = 1     # a stage-1 service's export, accepted by import
 _EXPORT_KEY = b"exposure-stage-1/export-integrity/v1"   # same key: stage-1 exports verify
 
@@ -288,18 +289,20 @@ class Service:
             return 200, {"advisory": self.state.advisory_record(self.state.advisories[args[0]])}
 
     def h_get_deployment(self, req, args, team):
+        q = _query(req)
         with self.lock:
-            return 200, {"deployment": self.state.deployment_record(args[0])}
+            st = self.state
+            day = _as_of(q, st)
+            return 200, {"deployment": st.deployment_record(args[0], day)}
 
     def h_summary(self, req, args, team):
+        q = _query(req)
         with self.lock:
-            return 200, self.state.summary()
+            st = self.state
+            return 200, st.summary(_as_of(q, st))
 
     def h_exposures(self, req, args, team):
-        try:
-            q = parse_qs(req.query, keep_blank_values=True, strict_parsing=False)
-        except ValueError:
-            raise invalid("bad query string") from None
+        q = _query(req)
         dep = q.get("deployment_id", [None])[0]
         limit = 100
         if "limit" in q:
@@ -320,11 +323,12 @@ class Service:
             after = (parts[0], parts[1])
         with self.lock:
             st = self.state
+            day = _as_of(q, st)
             if dep is not None:
                 d = st.deployments.get(dep)
                 if d is None or (team is not None and d.team_id != team):
                     raise not_found(f"deployment {dep} not found")
-            return 200, st.list_exposures(team, dep, limit, after, eco)
+            return 200, st.list_exposures(team, dep, limit, after, eco, day)
 
     # ---- test endpoints --------------------------------------------------------------------
 
@@ -352,13 +356,16 @@ class Service:
             if not isinstance(body, dict) or set(body) != {"format", "version", "state", "mac"}:
                 raise ValueError("not an export")
             if body["format"] != EXPORT_FORMAT or type(body["version"]) is not int or \
-                    body["version"] not in (EXPORT_VERSION, STAGE1_EXPORT_VERSION):
+                    body["version"] not in (EXPORT_VERSION, STAGE2_EXPORT_VERSION,
+                                            STAGE1_EXPORT_VERSION):
                 raise ValueError("not an export of this service")
             if not isinstance(body["mac"], str) or not hmac.compare_digest(
                     body["mac"], _mac(body["state"])):
                 raise ValueError("export does not match its integrity code")
             if body["version"] == STAGE1_EXPORT_VERSION:
                 new = State.from_doc_v1(body["state"])
+            elif body["version"] == STAGE2_EXPORT_VERSION:
+                new = State.from_doc_v2(body["state"])
             else:
                 new = State.from_doc(body["state"])
         except ApiError:
@@ -384,6 +391,20 @@ class RawJson:
 
     def __init__(self, text: str):
         self.text = text
+
+
+def _query(req) -> dict:
+    try:
+        return parse_qs(req.query, keep_blank_values=True, strict_parsing=False)
+    except ValueError:
+        raise invalid("bad query string") from None
+
+
+def _as_of(q: dict, st: State) -> Optional[int]:
+    """The optional `as_of` day (stage 3): from the state's floor to its highest day."""
+    if "as_of" not in q:
+        return None
+    return validate.as_of(q["as_of"][0], st.floor, st.max_day)
 
 
 def error_body(e: ApiError) -> dict:
