@@ -48,12 +48,13 @@ class Version:
     so two texts of "the same version" (e.g. heron "2.0" and "2.0.0") are equal.
     `text` keeps the version as it was written."""
 
-    __slots__ = ("ecosystem", "text", "key")
+    __slots__ = ("ecosystem", "text", "key", "_hash")
 
     def __init__(self, ecosystem: str, text: str, key: tuple):
         object.__setattr__(self, "ecosystem", ecosystem)
         object.__setattr__(self, "text", text)
         object.__setattr__(self, "key", key)
+        object.__setattr__(self, "_hash", hash((ecosystem, key)))  # keys can be long tuples
 
     def __setattr__(self, name, value):
         raise AttributeError("Version is immutable")
@@ -70,8 +71,30 @@ class Version:
             return self.ecosystem < other.ecosystem
         return self.key < other.key
 
+    # Written out rather than derived by total_ordering: the planner compares versions a lot.
+    def __le__(self, other):
+        if not isinstance(other, Version):
+            return NotImplemented
+        if self.ecosystem != other.ecosystem:
+            return self.ecosystem < other.ecosystem
+        return self.key <= other.key
+
+    def __gt__(self, other):
+        if not isinstance(other, Version):
+            return NotImplemented
+        if self.ecosystem != other.ecosystem:
+            return self.ecosystem > other.ecosystem
+        return self.key > other.key
+
+    def __ge__(self, other):
+        if not isinstance(other, Version):
+            return NotImplemented
+        if self.ecosystem != other.ecosystem:
+            return self.ecosystem > other.ecosystem
+        return self.key >= other.key
+
     def __hash__(self):
-        return hash((self.ecosystem, self.key))
+        return self._hash
 
     def __repr__(self):
         return f"Version({self.ecosystem!r}, {self.text!r})"
