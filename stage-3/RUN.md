@@ -27,8 +27,8 @@ add `-v exposure-data:/data`.
 | `PORT` | `8080` | port to listen on |
 | `DATA_DIR` | `/data` | where the base document and the journal are kept |
 | `FSYNC` | `0` | `1` also flushes each journal line to the disk (survives a machine crash, slower) |
-| `PLANNER` | unset | `a` plans with `app/planner_a.py`; `b` or unset with `app/planner.py` |
-| `GUARD_SET_SECONDS` | `0.3` | most time one plan spends searching for sets of upgrades (rule 4) |
+| `PLAN_SECONDS` | `0.2` | time one plan aims to take, planner and guard together: the planner stops scoring after 30% of it (that day is planned by the starting policy) and searches for sets of upgrades stop at it, with at least 60 ms for them; a plan is always valid for rule 3 |
+| `GUARD_SET_SECONDS` | `0.3` | set-search time when the guard runs on its own (tests) |
 
 ## Without Docker
 
@@ -50,6 +50,7 @@ From `stage-3/`:
 
 ```sh
 python3.12 -m unittest discover -s tests -t .     # API, stage-2, stage-3, domain and planner tests
+python3.12 -m tests.sim 4 20                        # quarter loss against the starting policy (own world model)
 python3.12 -m tests.load                           # timing at the spec's largest volume, with requirements and as_of reads over 180 days
 HEAVY=1 python3.12 -m tests.load                   # same, with ~54,000 open exposures
 python3.12 -m tests.load http://127.0.0.1:8080     # against a running service
@@ -64,8 +65,9 @@ python3.12 -m tests.load http://127.0.0.1:8080     # against a running service
 | `app/validate.py` | strict body checks |
 | `app/state.py` | state and operations; exposures opened and closed by scans and advisories; yanks, freezes; requirements and `via`; history for `as_of` (exposure intervals, settings and scans per deployment, per-day summary totals) |
 | `app/store.py` | durability: base document + append-only journal, replayed at start |
-| `app/planning.py` | calls the planner and enforces rules 3 and 4 on its result (stage 3: requirements hold after a deployment's upgrades; a plan below its slots leaves no allowed set of upgrades that closes an exposure); keeps a valid plan as it is; the stage-3 starting policy when there is no planner |
-| `app/domain.py`, `app/planner.py`, `app/dashboard.html` | ecosystem versions and domain values, the plan policy, the dashboard page (Builder B) |
+| `app/planning.py` | calls the planner and enforces rules 3 and 4 on its result (stage 3: requirements hold after a deployment's upgrades; a plan below its slots leaves no allowed set of upgrades that closes an exposure); keeps a valid plan as it is; the stage-3 starting policy when there is no planner. Rule 3 for single upgrades as bit masks over releases; sets of upgrades by a short search, then one pruned to arc consistency, memoized per deployment state |
+| `app/planner.py` | the plan policy (variant A of the stage 3 bake-off): expected cost over a short horizon, shared groups and plain upgrades by value per slot, requirement-aware versions, companion sets for fixes that need them |
+| `app/domain.py`, `app/dashboard.html` | ecosystem versions, requirements and `via`, domain values; the dashboard page |
 
 Durability: every accepted request (and every refusal under an `Idempotency-Key`) is
 appended to the journal before its response is sent; reset and import write a new base

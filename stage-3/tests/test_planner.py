@@ -239,51 +239,6 @@ class ScoringTests(unittest.TestCase):
                     checked += 1
         self.assertGreater(checked, 100)
 
-    def test_options_are_the_top_segments(self):
-        """_Package.options equals the brute-force top OPTIONS_PER_PAIR over every segment's
-        newest unyanked release that closes something (ties: newest)."""
-        from bisect import bisect_right
-        rng = random.Random(9090)
-        checked = 0
-        for _ in range(200):
-            day = rng.randint(0, 60)
-            snap = random_snapshot(rng, day, n_deps=10, n_pkgs=3, n_adv=30)
-            for pkg, versions in snap.releases.items():
-                advs = [a for a in snap.advisories.values() if a.package == pkg]
-                yanked = {v for p, v in snap.yanked if p == pkg}
-                pk = planner._Package(versions, advs, yanked)
-                base = {a.advisory_id: planner._cost(a.severity, a, day, fix_by_for(a.severity, day))
-                        for a in advs}
-                pk.price(base)
-                for dep in snap.deployments.values():
-                    if pkg not in dep.packages:
-                        continue
-                    crit = dep.criticality
-                    open_cost = {e.advisory_id: planner._cost(
-                        crit * snap.advisories[e.advisory_id].severity,
-                        snap.advisories[e.advisory_id], day, e.fix_by)
-                        for e in snap.exposures
-                        if e.deployment_id == dep.deployment_id and e.package == pkg}
-                    i = bisect_right(versions, dep.packages[pkg])
-                    if not open_cost or i >= len(versions):
-                        continue
-                    want = []
-                    for j in range(len(pk.starts)):
-                        k = pk.pick[j]
-                        if k < i:
-                            continue
-                        inside = {a.advisory_id for a in advs if in_ranges(versions[k], a.ranges)}
-                        if all(aid in inside for aid in open_cost):
-                            continue
-                        gain = sum(c for aid, c in open_cost.items() if aid not in inside)
-                        gain -= sum(crit * base[aid] for aid in inside if aid not in open_cost)
-                        want.append((gain, k))
-                    want.sort(reverse=True)
-                    self.assertEqual(pk.options(i, crit, open_cost, base),
-                                     want[:planner.OPTIONS_PER_PAIR])
-                    checked += 1
-        self.assertGreater(checked, 300)
-
     def test_service_guard_adds_nothing(self):
         from app import planning
         rng = random.Random(77)
@@ -309,34 +264,6 @@ class ExpectedExploitTests(unittest.TestCase):
                         else:
                             want += 1000 * T + min(9000 * T, 9 * lik * k)
                     self.assertEqual(planner._multiplier_sum(a, 10, first, last), want)
-
-
-class SegmentTests(unittest.TestCase):
-    def test_segments_match_brute_force(self):
-        rng = random.Random(17)
-        for _ in range(200):
-            eco = rng.choice(ECOSYSTEMS)
-            versions = sorted({V(eco, t) for t in _texts(eco, rng, rng.randint(1, 30))})
-            advs = []
-            for i in range(rng.randint(0, 8)):
-                ranges = []
-                for _ in range(rng.randint(1, 4)):
-                    lo, hi = sorted(V(eco, t) for t in _texts(eco, rng, 2))
-                    ranges.append((None if rng.random() < 0.2 else lo,
-                                   hi if lo < hi and rng.random() > 0.2 else None))
-                advs.append(Advisory(f"A{i}", (eco, "p"), tuple(ranges), 50, 0, 0, None))
-            yanked = {v for v in versions if rng.random() < 0.3}
-            seg = planner._Package(versions, advs, yanked)
-            inside = set()
-            for j, start in enumerate(seg.starts):
-                inside = (set(seg.containing_at(0)) if j == 0
-                          else (inside - set(seg.leaves[j])) | set(seg.enters[j]))
-                end = seg.starts[j + 1] if j + 1 < len(seg.starts) else len(versions)
-                for k in range(start, end):
-                    want = {a.advisory_id for a in advs if in_ranges(versions[k], a.ranges)}
-                    self.assertEqual(inside, want)
-                free = [k for k in range(start, end) if versions[k] not in yanked]
-                self.assertEqual(seg.pick[j], free[-1] if free else -1)
 
 
 class DeterminismTests(unittest.TestCase):

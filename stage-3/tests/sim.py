@@ -1,6 +1,6 @@
-"""Quarter-loss simulator for the stage 3 planner bake-off (Builder A's own world model).
+"""Quarter-loss simulator for the stage 3 planner (Builder A's own world model).
 
-    python3.12 -m tests.sim_a [seeds] [first seed]   # starting policy vs planner vs planner_a
+    python3.12 -m tests.sim [seeds] [first seed]   # the starting policy vs app/planner.py
 
 The world is a guess at the spec's: packages in all four ecosystems, releases arriving over
 time, advisories naming ranges (often fixed in a version released later), exploitation with a
@@ -196,8 +196,8 @@ def configs(seeds, base=0):
 
 
 def main():
-    from app import planner_a
-    planners = {"policy": policy, "planner_a": planner_a.plan}
+    from app import planner
+    planners = {"policy": policy, "planner": planner.plan}
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 4
     base = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     tot = {n: 0 for n in planners}

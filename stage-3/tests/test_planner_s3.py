@@ -305,7 +305,7 @@ class RuntimeTests(unittest.TestCase):
         check_rule3(self, snap, snap.day, slots, ups)
         print(f"\n[planner s3] {name}, slots={slots}: {len(snap.exposures)} open exposures, "
               f"{len(ups)} upgrades, {slot_cost(ups)} slots, {elapsed * 1000:.0f} ms")
-        self.assertLess(elapsed, 0.4)
+        self.assertLess(elapsed, 0.6)   # the plan path's budget (S3-08): about 600 ms
         return ups
 
     def test_loose_chains(self):
