@@ -296,7 +296,7 @@ class TestStage1Takeover(unittest.TestCase):
             c2 = new.client()
             self.assertEqual(c2.post("/plans", {"day": 3, "slots": 5}, OPS, "p1"), r_plan)
             doc2 = c2.get("/_test/export")[1]
-            self.assertEqual(doc2["version"], 3)
+            self.assertEqual(doc2["version"], 4)
             # a tampered stage-1 document is refused and changes nothing
             bad = json.loads(json.dumps(doc))
             bad["state"]["max_day"] = 99

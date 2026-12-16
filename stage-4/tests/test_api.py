@@ -162,7 +162,8 @@ class TestReleasesAdvisories(Base):
         self.assertEqual(b, {"advisory": {
             "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
             "ranges": [{"introduced": "1.0.0", "fixed": "1.2.0"}],
-            "severity": 75, "likelihood": 120, "published_day": 3, "exploited_day": None}})
+            "severity": 75, "likelihood": 120, "published_day": 3, "exploited_day": None,
+            "amended_day": None, "withdrawn_day": None}})
         self.err(self.adv("A1", "libz", [{"introduced": None, "fixed": None}], day=3), 409,
                  "already_exists")
         self.assertEqual(self.c.get("/advisories/A1", OPS), (200, b))
@@ -231,7 +232,8 @@ class TestScansExposures(Base):
         self.assertEqual(ex[1], {"deployment_id": "d1", "advisory_id": "A1",
                                  "ecosystem": "plain", "package": "libz",
                                  "version": "1.0.0", "via": ["libz"], "opened_day": 4, "fix_by": 34,
-                                 "exploited": False, "overdue": False})
+                                 "exploited": False, "overdue": False,
+                                  "accepted_until": None})
         # move inside A1's range: A0 closes, A1 stays open with the same fix_by
         self.scan("d1", [("libz", "1.1.0")], 6)
         ex = self.exposures()["exposures"]
@@ -607,7 +609,7 @@ class TestDurability(unittest.TestCase):
                 # foreign or tampered documents are refused and change nothing
                 tampered = json.loads(json.dumps(export1))
                 tampered["state"]["max_day"] = 99
-                for doc in ({}, {"teams": []}, tampered, dict(export1, version=4), [1]):
+                for doc in ({}, {"teams": []}, tampered, dict(export1, version=5), [1]):
                     st, b = c2.post("/_test/import", doc)
                     self.assertEqual(st, 422, b)
                 self.assertEqual(c2.get("/summary", OPS), before["/summary"])

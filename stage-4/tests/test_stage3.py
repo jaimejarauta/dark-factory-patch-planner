@@ -114,7 +114,7 @@ class TestVia(S3):
         self.assertEqual(ex, [{"deployment_id": "d3", "advisory_id": "A1", "ecosystem": "wren",
                                "package": "libz", "version": "1.0.0", "via": ["api", "worker"],
                                "opened_day": 1, "fix_by": ex[0]["fix_by"], "exploited": False,
-                               "overdue": False}])
+                               "overdue": False, "accepted_until": None}])
         self.assertEqual(list(ex[0])[:6], ["deployment_id", "advisory_id", "ecosystem",
                                            "package", "version", "via"])
 
@@ -231,7 +231,7 @@ class TestAsOf(S3):
         self.svc.start()
         self.assertEqual({p: self.get(p) for p in paths}, before)
         doc = self.c.get("/_test/export")[1]
-        self.assertEqual(doc["version"], 3)
+        self.assertEqual(doc["version"], 4)
         other = ServiceProcess().start()
         try:
             c2 = other.client()

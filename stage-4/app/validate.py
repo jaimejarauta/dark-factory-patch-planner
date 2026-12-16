@@ -203,6 +203,45 @@ def day_body(b) -> dict:
     return {"day": day(b["day"])}
 
 
+def exploit_body(b) -> dict:
+    """A flag (stage 4: with an optional `since`, a day from 0 to the flag's day)."""
+    obj(b, "body", ("day",), ("since",))
+    d = day(b["day"])
+    since = int_in(b["since"], "since", 0, d) if "since" in b else None
+    return {"day": d, "since": since}
+
+
+def amend_body(b) -> dict:
+    """An amendment: `day` and at least one of `ranges` and `severity`. The ranges' versions
+    are read in the advisory's ecosystem by amend_ranges once the advisory is known."""
+    obj(b, "body", ("day",), ("ranges", "severity"))
+    if "ranges" not in b and "severity" not in b:
+        raise invalid("an amendment needs ranges or severity")
+    rs = None
+    if "ranges" in b:
+        rs = b["ranges"]
+        if not isinstance(rs, list) or not 1 <= len(rs) <= 10:
+            raise invalid("ranges must hold 1 to 10 ranges")
+    return {"day": day(b["day"]), "raw_ranges": rs,
+            "severity": int_in(b["severity"], "severity", 0, 100) if "severity" in b else None}
+
+
+def amend_ranges(eco: str, a: dict) -> dict:
+    rs = a["raw_ranges"]
+    out = dict(a)
+    out["ranges"] = None if rs is None else \
+        tuple(a_range(eco, r, f"ranges[{i}]") for i, r in enumerate(rs))
+    return out
+
+
+def accept_body(b) -> dict:
+    obj(b, "body", ("deployment_id", "advisory_id", "until", "day"))
+    d = day(b["day"])
+    return {"deployment_id": an_id(b["deployment_id"], "deployment_id"),
+            "advisory_id": an_id(b["advisory_id"], "advisory_id"),
+            "until": int_in(b["until"], "until", d), "day": d}
+
+
 def scan_body(b) -> dict:
     obj(b, "body", ("day", "packages"))
     ps = b["packages"]
@@ -260,6 +299,15 @@ def token_body(b) -> dict:
 def plan_body(b) -> dict:
     obj(b, "body", ("day", "slots"))
     return {"day": day(b["day"]), "slots": int_in(b["slots"], "slots", 0, 1000)}
+
+
+def known(raw: str, low: int, high: int) -> int:
+    """The `known` query parameter (stage 4): a day from `low` (as_of, or an import's last
+    day) to the highest accepted day."""
+    if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,10}", raw) or \
+            not low <= int(raw) <= high:
+        raise invalid(f"known must be a day from {low} to {high}")
+    return int(raw)
 
 
 def as_of(raw: str, low: int, high: int) -> int:

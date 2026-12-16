@@ -23,7 +23,8 @@ from .state import State
 from .store import Store
 
 EXPORT_FORMAT = "exposure-service-export"
-EXPORT_VERSION = 3            # stage 3: release requirements and the history as_of reads
+EXPORT_VERSION = 4            # stage 4: history by moment (late scans, revisions, known)
+STAGE3_EXPORT_VERSION = 3     # a stage-3 service's export, accepted by import
 STAGE2_EXPORT_VERSION = 2     # a stage-2 service's export, accepted by import
 STAGE1_EXPORT_VERSION = 1     # a stage-1 service's export, accepted by import
 _EXPORT_KEY = b"exposure-stage-1/export-integrity/v1"   # same key: stage-1 exports verify
@@ -105,6 +106,9 @@ _ROUTES = [
     ("POST", re.compile(r"/freezes"), "freeze", {TEAM, OPS}),
     ("POST", re.compile(r"/advisories"), "advisory", {FEED}),
     ("POST", re.compile(r"/advisories/([^/]+)/exploited"), "exploit", {FEED}),
+    ("POST", re.compile(r"/advisories/([^/]+)/amendments"), "amend", {FEED}),
+    ("POST", re.compile(r"/advisories/([^/]+)/withdrawal"), "withdraw", {FEED}),
+    ("POST", re.compile(r"/acceptances"), "accept", {TEAM, OPS}),
     ("GET", re.compile(r"/advisories/([^/]+)"), "get_advisory", {OPS}),
     ("POST", re.compile(r"/deployments/([^/]+)/scans"), "scan", {SCANNER}),
     ("POST", re.compile(r"/deployments/([^/]+)/changes"), "change", {OPS}),
@@ -121,7 +125,10 @@ _OPS = {
     "yank": (validate.yank_body, "check_yank", "apply_yank", False),
     "freeze": (validate.freeze_body, "check_freeze", "apply_freeze", False),
     "advisory": (validate.advisory_body, "check_advisory", "apply_advisory", False),
-    "exploit": (validate.day_body, "check_exploit", "apply_exploit", True),
+    "exploit": (validate.exploit_body, "check_exploit", "apply_exploit", True),
+    "amend": (validate.amend_body, "check_amend", "apply_amend", True),
+    "withdraw": (validate.day_body, "check_withdraw", "apply_withdraw", True),
+    "accept": (validate.accept_body, None, "apply_accept", False),
     "scan": (validate.scan_body, "check_scan", "apply_scan", True),
     "change": (validate.change_body, None, "apply_change", True),
     "token": (validate.token_body, "check_token", "apply_token", False),
@@ -184,7 +191,7 @@ class Service:
 
     def _check_path(self, name: str, args: list, team: Optional[str]) -> None:
         st = self.state
-        if name in ("exploit", "get_advisory"):
+        if name in ("exploit", "get_advisory", "amend", "withdraw"):
             if args[0] not in st.advisories:
                 raise not_found(f"advisory {args[0]} not found")
         elif name in ("scan", "change", "get_deployment"):
@@ -200,6 +207,10 @@ class Service:
         # 4. the body
         body = req.body()
         a = validator(body)
+        if name == "amend":
+            with self.lock:
+                eco = self.state.advisories[args[0]].package[0]
+            a = validate.amend_ranges(eco, a)
         # 5. a repeated key
         key = req.header("Idempotency-Key")
         if key is None or not 1 <= len(key) <= 200:
@@ -217,7 +228,7 @@ class Service:
                 return status, RawJson(text)
             try:
                 # 6. stale_time, 7. the state the request needs
-                st.check_day(a["day"])
+                st.check_day(a["day"], scan=name == "scan")
                 status, out, entry = self._run(name, args, a, team)
             except ApiError as e:
                 status, out, entry = e.status, error_body(e), None
@@ -236,6 +247,8 @@ class Service:
         _, check, apply, with_id = _OPS[name]
         if name == "freeze":
             st.check_freeze(a, team)
+        elif name == "accept":
+            st.check_accept(a, team)
         elif check:
             getattr(st, check)(*([args[0]] if with_id else []), a)
         if name == "plan":
@@ -246,7 +259,7 @@ class Service:
             out = st.apply_plan({"day": a["day"], "slots": a["slots"], "upgrades": upgrades})
             return 201, out, {"upgrades": upgrades}
         out = getattr(st, apply)(*([args[0]] if with_id else []), a)
-        status = 201 if name in ("release", "advisory", "freeze") else 200
+        status = 201 if name in ("release", "advisory", "freeze", "accept") else 200
         return status, out, {}
 
     def _replay(self, e: dict) -> None:
@@ -254,6 +267,8 @@ class Service:
         name = e.get("op")
         if name is not None:
             a = _OPS[name][0](e["body"])
+            if name == "amend":
+                a = validate.amend_ranges(st.advisories[e["args"][0]].package[0], a)
             if name == "plan":
                 st.apply_plan({"day": a["day"], "slots": a["slots"],
                                "upgrades": e["extra"]["upgrades"]})
@@ -303,7 +318,8 @@ class Service:
         q = _query(req)
         with self.lock:
             st = self.state
-            return 200, st.summary(_as_of(q, st))
+            day = _as_of(q, st)
+            return 200, st.summary(day, _known(q, st, day))
 
     def h_exposures(self, req, args, team):
         q = _query(req)
@@ -332,7 +348,8 @@ class Service:
                 d = st.deployments.get(dep)
                 if d is None or (team is not None and d.team_id != team):
                     raise not_found(f"deployment {dep} not found")
-            return 200, st.list_exposures(team, dep, limit, after, eco, day)
+            return 200, st.list_exposures(team, dep, limit, after, eco, day,
+                                          _known(q, st, day))
 
     # ---- test endpoints --------------------------------------------------------------------
 
@@ -360,8 +377,8 @@ class Service:
             if not isinstance(body, dict) or set(body) != {"format", "version", "state", "mac"}:
                 raise ValueError("not an export")
             if body["format"] != EXPORT_FORMAT or type(body["version"]) is not int or \
-                    body["version"] not in (EXPORT_VERSION, STAGE2_EXPORT_VERSION,
-                                            STAGE1_EXPORT_VERSION):
+                    body["version"] not in (EXPORT_VERSION, STAGE3_EXPORT_VERSION,
+                                            STAGE2_EXPORT_VERSION, STAGE1_EXPORT_VERSION):
                 raise ValueError("not an export of this service")
             if not isinstance(body["mac"], str) or not hmac.compare_digest(
                     body["mac"], _mac(body["state"])):
@@ -370,6 +387,8 @@ class Service:
                 new = State.from_doc_v1(body["state"])
             elif body["version"] == STAGE2_EXPORT_VERSION:
                 new = State.from_doc_v2(body["state"])
+            elif body["version"] == STAGE3_EXPORT_VERSION:
+                new = State.from_doc_v3(body["state"])
             else:
                 new = State.from_doc(body["state"])
         except ApiError:
@@ -409,6 +428,15 @@ def _as_of(q: dict, st: State) -> Optional[int]:
     if "as_of" not in q:
         return None
     return validate.as_of(q["as_of"][0], st.floor, st.max_day)
+
+
+def _known(q: dict, st: State, as_of: Optional[int]) -> Optional[int]:
+    """The optional `known` day (stage 4): with as_of, from as_of to the highest day."""
+    if "known" not in q:
+        return None
+    if as_of is None:
+        raise invalid("known needs as_of")
+    return validate.known(q["known"][0], max(as_of, st.kfloor), st.max_day)
 
 
 def error_body(e: ApiError) -> dict:
