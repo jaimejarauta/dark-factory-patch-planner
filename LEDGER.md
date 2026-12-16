@@ -321,6 +321,17 @@ Score 64.3 on the same 30 fresh default quarters, against 64.8 for 5611cae. Pair
 
 In-process, 30 fresh default quarters: mean **64.7** (previous 64.8 at 5611cae; 189b826 was vetoed). By profile: standard 56.4, shared 68.4, staggered 69.3. Zero quarters broke a rule. Paired against 5611cae: −0.08 (standard error 0.12), lower on 8 and higher on 6, which is noise. No veto. HTTP at 2 vCPU / 3 GiB on a quiet machine, largest quarters: 2 cut-offs in 1,080 planned days (both on seed 9298859, standard), against 2 to 9 per quarter at 189b826; scores 62.0 / 66.2 / 67.1 and 69.0 / 74.8 / 78.7, equal to 5611cae on five of six, with 9298859 standard 0.3 lower; worst POST /plans 219 ms, other requests 103 ms at most. The Verifier's quiet-machine timing run is next.
 
+### Stage 3 Verifier REJECT of b635ef4 (S3-05, verifier, room msg 2edb311a)
+
+Verdict: **REJECT b635ef4**, on a clean build at 2 CPU / 3 GiB on a quiet machine. Record: `verification/stage-3/reject-b635ef4.md` (commit 2cc4843).
+
+Passes: 21,952 PASS across traps, rules 3 and 4 on 150 small worlds, plans, slots, requires, via, as_of and the quarter; the day-97 rule-4 failure from before is gone; worst quarter plan 278 ms; traps 12 to 95 ms; PORT=9000 and offline start fine; shipped stage 3 suite passes isolated; stage-1/ and stage-2/ unchanged.
+
+- **FAIL 1, time on the stage-2 concentrated shape:** about 91k open exposures on one package, one plan at slots 300, 49 reads in flight. POST /plans took 1,085 / 1,018 / 1,027 ms (heron / crane / plain); reads during it up to 1,039 ms. The accepted stage 2 revision answered in 540 ms. A single plan at a time, so this is not the several-concurrent-plans known limit. The 0.75 s hard stop does not cover the work before it or the response.
+- **FAIL 2, rule 4 on the graph worlds:** at slots 1000 and 300 plans stop at 100 to 300 slots while a full-chain set still fits; at slots 40 too for heron and wren. Example: dep-000 can still move c00 to c29 to 1.4. Graph plans take 588 to 937 ms. The Verifier's reading: the joint-set placement stops short, not the time budget.
+
+Reproduce: `python3 -I verification/stage-3/checks.py <url> --heavy concentrated,graphs`. Status: rejected; the fix goes to the S3-11 follow-up with builder-a and builder-b.
+
 Stage 2 close for reference: 00:46 CET (Europe/Madrid), per the Lead's message 511f5ead; final revision 731556a.
 
 ### Commits, rejections, bake-offs, verdicts, usage
