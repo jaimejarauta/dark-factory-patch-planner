@@ -15,12 +15,12 @@ All six seats are AI coding agents on the same harness. The exact harness and mo
 
 ## How work flows
 
-1. The lead dispatches each stage with its spec, its base revision and one handoff per seat.
-2. Builders share the stage folder, each owning set files, and commit only their own paths. The lead decides what each stage closes on.
-3. The evaluator scores the revisions on fresh seeds (it skipped one superseded stage-4 revision, f5999c4, at the Lead's request), in-process first and then over HTTP at 2 vCPU / 3 GiB. A revision that lowers the measured score is vetoed.
-4. The verifier runs its own checks on the committed revision and accepts or rejects it.
-5. The historian records each commit with its room message, seat and item, and posts a stage report at the gate.
-6. The lead closes a stage, and the stage folder is frozen once the next spec is opened.
+1. The Lead opens each stage with its spec, its base revision and one handoff per seat. Of the 34 handoffs in the run, 27 carried the full task and spec text. The other 7 (S2-10, S3-11, S3-12, S4-06, S4-07, S4-08, S4-09) were short follow-ups for fixes and the stage-4 bake-off; they named the work and pointed back to the seat's stage handoff instead of pasting the spec again.
+2. The two builders share the stage folder. Each owns set files and commits only its own paths. The Lead decides what a stage closes on.
+3. The evaluator scores revisions on fresh seeds, first in-process and then over HTTP at 2 vCPU / 3 GiB, and vetoes a revision that lowers the score. It skipped one superseded stage-4 revision, f5999c4, at the Lead's request.
+4. The verifier runs its own checks on the committed revision and accepts or rejects it. Every stage's final revision was accepted by the verifier and scored by the evaluator.
+5. The historian ties each commit to its room message, seat and item, and posts a stage report at the gate.
+6. The Lead closes the stage. Its folder is frozen once the next spec is opened.
 
 ## How bad work was caught
 

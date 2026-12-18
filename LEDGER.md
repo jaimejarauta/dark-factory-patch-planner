@@ -4,7 +4,7 @@ Historian record. Times are CET (Europe/Madrid, UTC+1) unless stated otherwise.
 
 ## Stage 1: exposure track
 
-- **Start:** 2026-12-15 23:32 CET (Lead's task dispatch, per handoff S1-H). The Lead's stage-start message gives 23:34 CET; the record uses the dispatch time as the earlier of the two.
+- **Start:** 2026-12-15 23:32 CET, the owner's mandates commit (759b302) just before the task. The task was pasted into the Lead's session at 23:33:24 CET (Lead's session log) and the Lead's stage-start message gives 23:34 CET. (Corrected by the owner after the run: the record had called 23:32 the Lead's task dispatch.)
 - **Base revision:** 759b302 ("mandates").
 - **End:** 2026-12-16 00:12 CET (Europe/Madrid), per the Lead's close message (room msg a1cbee0c). Stage-1 folder frozen from the moment the stage 2 spec opened.
 
