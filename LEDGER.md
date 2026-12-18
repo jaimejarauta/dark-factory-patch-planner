@@ -393,7 +393,7 @@ Recorded as each stage 3 handoff lands.
 
 - **Start:** 2026-12-16 03:08 CET (Europe/Madrid), per the Lead's stage 4 start message (room msg d7c30538).
 - **Base revision:** c32de8e (copy of fa8e83a, the final stage 3 revision).
-- **End:** 2026-12-16 04:25 CET (Europe/Madrid), per the Lead's close message (room msg e238e823). Final revision 0ef6565; Verifier ACCEPT 3afcae6 at 04:21 CET (msg 6e435994); Evaluator mean 57.6, no veto.
+- **End:** 2026-12-16 04:25 CET (Europe/Madrid), per the Lead's close message (room msg e238e823). Final revision 0ef6565; Verifier ACCEPT 3afcae6 at 04:25 CET (msg 6e435994; the time was corrected from 04:21 by the owner after the run, from room.json); Evaluator mean 57.6, no veto.
 
 | Item | Owner | State |
 |---|---|---|

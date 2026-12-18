@@ -2,22 +2,22 @@
 
 ## Seats
 
-| Seat | Harness | Model | What it owns |
-|---|---|---|---|
-| lead | Claude Code | claude-sonnet-5-5 | Stage plans, handoffs, stage gates and closes |
-| builder-a | Claude Code | claude-opus-5-5 | Service core and API, planner variant A, stage service folders |
-| builder-b | Claude Code | claude-opus-5-5 | Domain modules, planner variant B, dashboards |
-| verifier | Claude Code | claude-opus-5-5 | Checks and acceptance of each stage's service |
-| evaluator | Claude Code | claude-opus-5-5 | Rig, baselines, bake-offs, HTTP scores, vetoes |
-| historian | Claude Code | claude-haiku-5-5 | Ledger, lessons, usage, closing documents |
+| Seat | Model (size, effort) | What it owns |
+|---|---|---|
+| lead | mid-size model, medium | Stage plans, handoffs, stage gates and closes |
+| builder-a | largest model, high | Service core and API, planner variant A, stage service folders |
+| builder-b | largest model, high | Domain modules, planner variant B, dashboards |
+| verifier | largest model, high | Checks and acceptance of each stage's service |
+| evaluator | largest model, high | Rig, baselines, bake-offs, HTTP scores, vetoes |
+| historian | small model, low | Ledger, lessons, usage, closing documents |
 
-The harness column is from the usage logs, which record Claude Code sessions for all six seats. The historian's receiver is a Band pull lease; the other seats' receivers were not recorded.
+All six seats are AI coding agents on the same harness. The exact harness and model IDs are the `Harness:`, `Model:` and `Effort:` lines at the top of each file in `mandates/`, and the models also appear in `usage.json`. The usage logs record one session per seat. The historian's receiver is a Band pull lease; the other seats' receivers were not recorded.
 
 ## How work flows
 
 1. The lead dispatches each stage with its spec, its base revision and one handoff per seat.
 2. Builders share the stage folder, each owning set files, and commit only their own paths. The lead decides what each stage closes on.
-3. The evaluator scores every revision on fresh seeds, in-process first and then over HTTP at 2 vCPU / 3 GiB. A revision that lowers the measured score is vetoed.
+3. The evaluator scores the revisions on fresh seeds (it skipped one superseded stage-4 revision, f5999c4, at the Lead's request), in-process first and then over HTTP at 2 vCPU / 3 GiB. A revision that lowers the measured score is vetoed.
 4. The verifier runs its own checks on the committed revision and accepts or rejects it.
 5. The historian records each commit with its room message, seat and item, and posts a stage report at the gate.
 6. The lead closes a stage, and the stage folder is frozen once the next spec is opened.
@@ -46,9 +46,9 @@ All times are CET (Europe/Madrid). Stage 1: started 23:32 on 2026-12-15, closed 
 
 Usage at the stage 4 close, from `usage.json` (six seat sessions; the log is per model, not per seat):
 
-- Opus 5.5 (4 seat sessions: builder-a, builder-b, verifier, evaluator): 1,990,127 output tokens; 476,950,997 cache-read tokens; 5,768,956 cache-write tokens.
-- Sonnet 5.5 (lead): 108,088 output tokens; 112,655,387 cache-read tokens.
-- Haiku 5.5 (historian): 132,508 output tokens; 71,797,592 cache-read tokens.
+- Largest model (4 seat sessions: builder-a, builder-b, verifier, evaluator): 1,990,127 output tokens; 476,950,997 cache-read tokens; 5,768,956 cache-write tokens.
+- Mid-size model (lead): 108,088 output tokens; 112,655,387 cache-read tokens.
+- Small model (historian): 132,508 output tokens; 71,797,592 cache-read tokens.
 
 The stage 1 per-seat output figures are kept for reference (recorded at the stage 1 close): lead 28,331; builder-a 115,700; builder-b 100,498; verifier 105,032; evaluator 46,662; historian 27,697.
 
@@ -61,7 +61,7 @@ The sections below were written by the team owner after the run, as the guide as
 ### Design choices and why
 
 - **Six seats, each with work no other seat can do.** The lead only splits, gates and closes and never writes code, so the stage record stays honest. Two builders share a stage folder and each commits only its own paths. The verifier writes tests from the spec alone. The evaluator builds a measurement rig from the stage's executable material. The historian keeps the record and nothing else, on the cheapest model.
-- **The evaluator rig, because the score is a loss on simulated quarters.** It scores every revision on fresh seeds against the stated baseline and can veto a change. It caught a tie-break change in stage 1 that looked like a tidy-up and lost 2.4 points (47.9 against 50.3).
+- **The evaluator rig, because the score is a loss on simulated quarters.** It scores revisions on fresh seeds against the stated baseline and can veto a change. It caught a tie-break change in stage 1 that looked like a tidy-up and lost 2.4 points (47.9 against 50.3).
 - **Bake-off only where a number decides.** Two builders each deliver a planner; the evaluator keeps the better one and the other builder reviews it. Everything else is built once. Running two builds of everything would have doubled cost for no measurable gain.
 - **Verifier checks the way a hidden test would.** Parallel requests, restart, one-second limits at full data size, and what the service reports against what it was sent. Its rejections cover an HTTP 505 on an unsupported version, a plan over 1 s, slow past-day reads at full history, and a time budget that weakened the answer under load.
 - **Clean room.** No seat mines the shipped tests; the planner uses only fields the spec defines. A stage's simulator is opened only when that stage starts.
@@ -69,6 +69,32 @@ The sections below were written by the team owner after the run, as the guide as
 - **Generic mandates.** None names a path, field, code or any word from the task. A team building something else could reuse them unchanged; only the pasted task changes.
 - **Lessons file starts empty.** One generic rule per rejection, read by every seat before taking an item. Five rules were written during the run.
 - **Left out on purpose.** A local open-weight model for the builders: it would compete with the checks for CPU on one Mac and its spend does not show in `usage.json`.
+
+### How to start the factory again
+
+These are the steps we used for the submitted run. They need Python 3.12+, Git, Docker, a Band Desktop account, and access to the models named in `mandates/`.
+
+1. **Get the mandates.** Copy `mandates/` from this repository. Each file starts with three lines: `Harness:`, `Model:` and `Effort:`. The files carry the run's seat handles (`lead-qc86.md`); rename each to its role (`lead.md`, `builder-a.md`, `builder-b.md`, `verifier.md`, `evaluator.md`, `historian.md`). Seats read their mandate by role name during a run.
+2. **Make a fresh result repository** and commit the mandates as its first commit:
+   ```sh
+   mkdir -p result/mandates checks && cp mandates/*.md result/mandates/
+   git -C result init -b main && git -C result add mandates && git -C result commit -m mandates
+   ```
+3. **Give the seats a clean config.** Use a separate config directory for the harness that holds only the login, the Band plugin (`band-peer`) and default settings: no global instructions, memory, hooks or other plugins. All standing instructions then come from the mandates.
+4. **Start six sessions,** one per seat, each in its own terminal window, from the workspace folder. Give each seat its own Git identity so every commit shows its author. With the harness named in the mandates, each seat was started like this (values from that seat's mandate):
+   ```sh
+   GIT_AUTHOR_NAME=<role> GIT_AUTHOR_EMAIL=<role>@example.test \
+   GIT_COMMITTER_NAME=<role> GIT_COMMITTER_EMAIL=<role>@example.test \
+   <harness CLI> --model <Model> --effort <Effort> --permission-mode auto \
+     --name <role> --append-system-prompt-file mandates/<role>.md
+   ```
+   Start the windows from a process that outlives your editor (we used a tmux server started by `launchctl`), so the seats survive an editor restart.
+5. **Join Band.** In each session run the Band plugin's join command with the role (`/band-peer:jam as <role>`). Read the six handles with `band peers`.
+6. **Make the room.** In Band Desktop, create a room for the track and add the Lead.
+7. **Hand over the task, once.** Paste the task into the Lead's session. Ours named: the Lead's role and goal (build all four stages, each in its own complete folder), the workspace and result paths, the track, where the stage specs and stage test material are, the rule to open a spec only when its stage starts, the rule to paste the complete task and spec text into every handoff, the usage command, and the other five handles to add to the room. After this, send nothing.
+8. **Close.** When the Lead posts its final report, download the room from Band Desktop as `room.json`, rename the mandates back to the seat handles (the event's `harness check` looks for them by handle), commit both, and run `harness check`.
+
+To reuse the factory on another problem, keep `mandates/` as they are and change only the task in step 7.
 
 ### What we tried before the submitted run, and what failed
 
@@ -83,7 +109,7 @@ Three practice runs on the toy track (about a day, not submitted). Each failure 
 
 ### Measured time and spend (submitted run)
 
-All times CET. Kickoff 23:32 on 15 Dec, final report 04:27 on 16 Dec: **4 h 55 min** of wall time, no human message after the kickoff.
+All times CET. The owner gave the task to the Lead, in the Lead's own session, at 23:33 on 15 Dec (the ledger counts stage 1 from 23:32, the last setup commit). The Lead's final report came at 04:27 on 16 Dec: **about five hours** of wall time. The only human event in the room is the owner adding the Lead; no human message went into the room after that.
 
 | Stage | Start | End | Minutes |
 |---|---|---|---|
@@ -94,14 +120,14 @@ All times CET. Kickoff 23:32 on 15 Dec, final report 04:27 on 16 Dec: **4 h 55 m
 
 Stage 3 took the longest: it holds the time-budget rejection and the one-plan-over-one-second rejection (see "How bad work was caught"). All four stages were claimed by the shipped suites in isolated mode.
 
-Work in the result repo: 177 commits by seat. historian 97, verifier 30, builder-b 23, builder-a 19, lead 6, owner 2 (mandates commit and room export). The two builders carry the service code; the historian's commits are record keeping.
+Work in the result repo: 175 commits by the seats (historian 97, verifier 30, builder-b 23, builder-a 19, lead 6), plus the owner's commits (mandates, room export, and the documents and licence added after the run). The two builders carry the service code; the lead's three commits in stage folders copy a finished stage forward; the historian's commits are record keeping.
 
 Tokens from `usage.json` (six seat sessions, one per seat; the file is per model, not per seat; dollars per seat are unavailable because `band usage agents` returns one unattributed row):
 
 | Model | Seats | Output tokens | Cache-read tokens |
 |---|---|---|---|
-| claude-opus-5-5 | builder-a, builder-b, verifier, evaluator | 1,990,127 | 476,950,997 |
-| claude-sonnet-5-5 | lead | 108,088 | 112,655,387 |
-| claude-haiku-5-5 | historian | 132,508 | 71,797,592 |
+| largest model | builder-a, builder-b, verifier, evaluator | 1,990,127 | 476,950,997 |
+| mid-size model | lead | 108,088 | 112,655,387 |
+| small model | historian | 132,508 | 71,797,592 |
 
-Opus carries 89% of output tokens, the lead 5%, the historian 6%. Cache reads dominate input because each seat keeps a long session open for five hours.
+The largest model carries 89% of output tokens, the lead 5%, the historian 6%. Cache reads dominate input because each seat keeps a long session open for five hours.

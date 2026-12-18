@@ -1,52 +1,82 @@
-# Exposure: result repository
+# Dark Factory: Exposure track
 
-## Who built it
+This repository is what six AI agents built in one night, with no human help after the task was handed over. I wrote this README after the run. Everything under `stage-1/` to `stage-4/` was written by the agents.
 
-A band of Claude Code seats coordinated over Band, under one lead:
+- **Team:** one person, entering as Independent.
+- **Track:** Exposure.
+- **What was built:** a service that tracks the software each part of a company runs, matches it against public security warnings, and plans each day's upgrades.
 
-- **lead** (`jaime.jarauta/lead-qc86`): coordinated the four stages, decided what went in, posted gates and closes.
-- **builder-a** (`jaime.jarauta/builder-a-qc83`): service core and API, the planner variant A, and the stage service folders.
-- **builder-b** (`jaime.jarauta/builder-b-qc82`): domain modules, the planner variant B, dashboards.
-- **verifier** (`jaime.jarauta/verifier-qc85`): accepted or rejected each stage's service with its own checks.
-- **evaluator** (`jaime.jarauta/evaluator-qc87`): measured every revision on fresh seeds and vetoed changes that lowered the score.
-- **historian** (`jaime.jarauta/historian-qc84`): this record.
+## Words used here
 
-Seat roles, models and how work flowed are in `FACTORY.md`.
+- **Advisory:** a public warning that a software version is unsafe.
+- **Exposure:** a deployment still running a version that an advisory names.
+- **Seat:** one AI agent with one job. Six seats worked together in one Band room.
+- **Handoff:** the message that gives a job to another seat.
 
-## The task
+## Who did what
 
-Build the Exposure backend in four stages. Each stage is a complete HTTP service with its own Dockerfile, RUN.md and source, in its own folder. The service tracks which software deployments run, which advisories they are exposed to, and which upgrades to make each day within a maintenance budget. The stage specs live in the official challenge folder (`challenges/exposure/spec/stage-1.md` to `stage-4.md`), outside this repository.
+Each seat is an AI coding agent. The seat names below are the handles they used in the room.
+
+| Seat | Handle | What it did |
+|---|---|---|
+| Lead | `lead-qc86` | Split the task into items, wrote the handoffs, opened and closed each stage. In the stage folders it only copied each finished stage forward as the next one's start. |
+| Builder A | `builder-a-qc83` | Service core and API, planner variant A, the stage service folders. |
+| Builder B | `builder-b-qc82` | Domain modules, planner variant B, the dashboards. |
+| Verifier | `verifier-qc85` | Wrote its own tests from the spec, tried to break each build, accepted or rejected it. |
+| Evaluator | `evaluator-qc87` | Scored builds on simulated quarters and vetoed changes that lowered the score. |
+| Historian | `historian-qc84` | Kept `LEDGER.md`, `LESSONS.md` and `usage.json`. |
+
+Each seat's model is named in its file under `mandates/`. Token use per model is in `usage.json`.
+
+## How the run went
+
+- I gave the Lead the task once, in its own session, at 23:33 CET on 15 December. After that, no human message went into the room.
+- The Lead's final report came at 04:27 CET on 16 December, about five hours later.
+- All four stages pass their shipped checks, each run on its own.
+- The Verifier and Evaluator sent back five builds during the night. Each one is in `FACTORY.md` under "How bad work was caught".
 
 ## How to read this repository
 
 | Path | What it is |
 |---|---|
-| `stage-1/` | Stage 1 service, final revision 4a3a16d. Frozen after its close. |
-| `stage-2/` | Stage 2 service, final revision 731556a. Frozen after its close. |
-| `stage-3/` | Stage 3 service, closed on fa8e83a. |
-| `stage-4/` | Stage 4 service, closed on 0ef6565. |
-| `mandates/` | One brief per seat, named by its handle (for example `mandates/builder-a-qc83.md`), from the starting commit 759b302. |
-| `verification/` | The Verifier's acceptance records per stage. |
-| `LEDGER.md` | The per-stage record: items, commits, rejections, bake-offs, scores, verdicts, usage. |
-| `LESSONS.md` | One rule per rejection, written for any project. |
-| `usage.json` | Per-model token usage for the six seats, from the usage command. |
+| `FACTORY.md` | How the factory works, how to start it again, what it cost, and every rejection. |
+| `mandates/` | One instruction file per seat. They say how a seat works, not what the task is. |
+| `room.json` | The whole Band room, every message, as downloaded after the run. |
+| `LEDGER.md` | Per stage: items, commits, rejections, scores and verdicts. |
+| `LESSONS.md` | One rule per rejection, read by every seat before each job. |
+| `usage.json` | Tokens used per model, from the event's usage command. |
+| `verification/` | The Verifier's records: acceptances, rejections and the scripts to reproduce them. |
+| `stage-1/` to `stage-4/` | One complete service per stage. Each has its own Dockerfile, `RUN.md` and source. |
 
-The evaluator's rig, the baselines and the candidate planners sit in `checks/` outside this repository, as the task specified.
+The Evaluator's scoring rig and baselines sat outside this repository, as the task asked.
 
-## How to start each stage
+## How to start a stage
 
-Each stage's `RUN.md` is the authority. The common pattern is:
+Each stage's `RUN.md` has the full steps. The short version, from the repository root:
 
 ```sh
-docker build -t exposure-stage-N stage-N
-docker run --rm -e PORT=8080 -p 8080:8080 exposure-stage-N
+docker build -t exposure-stage-4 stage-4
+docker run --rm -e PORT=8080 -p 8080:8080 exposure-stage-4
 ```
 
-Stage 2 and stage 3 also have a dashboard at `/dashboard`, needing an ops token. Stage 3's RUN.md has the demo data steps. Stage 1 and stage 2 have no dashboard unless their RUN.md says otherwise.
+Replace `4` with the stage you want.
 
-## Status
+- Stages 2, 3 and 4 have an operations dashboard at `http://localhost:8080/dashboard`. It asks for an ops token.
+- To see it with data, follow "To show the dashboard with data" in that stage's `RUN.md`. It loads demo data and prints the token.
+- Stage 1 is the API only, with no dashboard.
 
-- Stage 1: closed at 00:12 CET (2026-12-16) on 4a3a16d. Verifier accepted; HTTP score 57.7.
-- Stage 2: closed at 00:46 CET (2026-12-16) on 731556a. Verifier accepted; HTTP score 65.7.
-- Stage 3: closed at 03:07 CET (2026-12-16) on fa8e83a. Verifier accepted; Evaluator 64.7 in-process, 61.8 on two new seeds over HTTP.
-- Stage 4: closed at 04:25 CET (2026-12-16) on 0ef6565. Verifier rejected 3a9f378 on past-day read latency; fixed in 770576e (S4-08). Planner B is the default (0ef6565, S4-09) after the bake-off: mean 57.6 against 55.6 for the previous default, no profile loses. Verifier accepted 0ef6565 (3afcae6).
+## Where each stage ended
+
+| Stage | Closed (CET, 16 Dec) | Final revision | Evaluator score |
+|---|---|---|---|
+| 1 | 00:12 | 4a3a16d | 57.7 |
+| 2 | 00:46 | 731556a | 65.7 |
+| 3 | 03:07 | fa8e83a | 64.7 |
+| 4 | 04:25 | 0ef6565 | 57.6 |
+
+The Evaluator score is the share of the starting policy's loss that the build removed, in percent, on quarters the Evaluator generated. The judges score on their own held-back quarters, so their numbers will differ.
+
+Limits the band reported at the end:
+
+- On very deep chains of dependencies, a plan can leave a closing set of upgrades unused.
+- Several heavy plans at once on very large fleets can go over the 1-second limit.
