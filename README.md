@@ -74,7 +74,7 @@ Replace `4` with the stage you want.
 | 3 | 03:07 | fa8e83a | 64.7 |
 | 4 | 04:25 | 0ef6565 | 57.6 |
 
-The Evaluator score is the share of the starting policy's loss that the build removed, in percent, on quarters the Evaluator generated. The judges score on their own held-back quarters, so their numbers will differ.
+The Evaluator score is the share of the starting policy's loss that the build removed, in percent, on quarters the Evaluator generated. Stage 4's 57.6 is the bake-off build 1c27975 with `PLANNER=b` on 48 quarters; the final default 0ef6565 was checked against it on 15 of those quarters and two differed by load noise (LEDGER.md). The judges score on their own held-back quarters, so their numbers will differ.
 
 Limits the band reported at the end:
 

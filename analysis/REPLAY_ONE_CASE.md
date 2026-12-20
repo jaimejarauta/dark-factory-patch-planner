@@ -1,6 +1,6 @@
 # Run it yourself: one rejected build, its fix, and the limit we did not fix
 
-Owner analysis after the run, not agent work. The `analysis/` paths below are in the owner's workspace and are copied next to this page for judging. Nothing here changes the result repo: each revision is taken out with `git archive` into a scratch folder.
+Owner analysis after the run, not agent work. The `analysis/` paths below are in this repository. Nothing here changes the result repo: each revision is taken out with `git archive` into a scratch folder.
 
 ## The case
 
@@ -21,23 +21,35 @@ The three rows differ by the machine's load and by whether reads run alongside. 
 
 ## Commands
 
-Needs Docker and Python 3.12. After the first image build it works offline.
+Needs Docker, curl and Python 3.12. After the first image build it works offline. The headline numbers (1,098 and 467 ms) compare the two builds with **no reads in flight** (`READS=0`, step 3). Step 2 is the Verifier's stock check with its 49 reads, which gives pass or fail but different milliseconds.
 
 ```sh
-git clone https://github.com/jaimejarauta/dark-factory-patch-planner repo && cd repo
+# 1. get both revisions and build them
+git clone https://github.com/jaimejarauta/dark-factory-patch-planner.git repo && cd repo
 for r in b635ef4 fa8e83a; do
   mkdir ../$r && git archive $r stage-3 verification/stage-3 | tar -x -C ../$r
   docker build -t replay-$r ../$r/stage-3
 done
+
+# 2. stock check, 49 reads in flight (shown for b635ef4; repeat with fa8e83a)
 docker run -d --name replay --cpus 2 --memory 3g -p 18090:8080 replay-b635ef4
+until curl -fs http://127.0.0.1:18090/health >/dev/null; do sleep 1; done    # wait for the server
 (cd ../b635ef4/verification/stage-3 && python3 -I checks.py http://127.0.0.1:18090 concentrated --heavy)
 docker rm -f replay
-# repeat the run and check with replay-fa8e83a and ../fa8e83a/verification/stage-3
+
+# 3. the headline: one plan at a time, no reads (READS=0)
+for r in b635ef4 fa8e83a; do
+  (cd ../$r/verification/stage-3 && patch checks.py ../../../repo/analysis/verifier-replay/scripts/checks_seq.diff)
+  docker run -d --name replay --cpus 2 --memory 3g -p 18090:8080 replay-$r
+  until curl -fs http://127.0.0.1:18090/health >/dev/null; do sleep 1; done
+  (cd ../$r/verification/stage-3 && READS=0 python3 -I checks.py http://127.0.0.1:18090 concentrated --heavy)
+  docker rm -f replay
+done
 ```
 
-Expected for `b635ef4` (our rerun): `FAIL conc-plain-1pkg: every request within its limit` and `FAIL no request over its time limit -> ['POST /plans 1.053s > 1.0s', ...]`. Expected for `fa8e83a`: every `conc-*` line `PASS`, `SUMMARY: 0 FAIL`, plan lines at 400 to 510 ms. The section takes about a minute per revision. Exact milliseconds vary by machine; the pass/fail split should not. The checks use `heron`, `crane`, `wren` and `plain` shapes; `plain` is the case on the slides.
+Expected for `b635ef4` in step 2 (our rerun): `FAIL conc-plain-1pkg: every request within its limit` and `FAIL no request over its time limit -> ['POST /plans 1.053s > 1.0s', ...]`. Expected for `fa8e83a`: every `conc-*` line `PASS`, `SUMMARY: 0 FAIL`, plan lines at 400 to 510 ms. In step 3 the plain plan is about 1,000 to 1,100 ms on `b635ef4` and about 430 to 470 ms on `fa8e83a`. Each run takes about a minute per revision. Exact milliseconds vary by machine; the pass/fail split should not. The checks use `heron`, `crane`, `wren` and `plain` shapes; `plain` is the case on the slides.
 
-To get the sequential numbers (no reads in flight), apply `analysis/verifier-replay/scripts/checks_seq.diff` to a copy of `checks.py` and run it with `READS=0`.
+The exact logs behind the headline are in `analysis/verifier-replay/results/`: `conc-b635ef4-reads0-rep2.log` (1,098 ms), `conc-b635ef4-reads0.log` (first run, 1,030 ms), `conc-fa8e83a-reads0.log` (467 ms) and `conc-b635ef4-reads49.log` (the stock setup).
 
 ## Beside it: the limit we did not fix
 
