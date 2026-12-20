@@ -1,6 +1,6 @@
 # Cost estimate (owner analysis, not a bill)
 
-Tokens from `usage.json` (six sessions, 15 Dec 22:32 to 16 Dec 03:25 UTC), priced at the public list prices on the provider's pricing page, read on **2026-12-20** (https://platform.claude.com/docs/en/about-claude/pricing). Dollars per million tokens:
+Tokens from `usage.json` (six sessions, 15 Dec 22:32 to 16 Dec 03:25 UTC), priced at the public list prices on the provider's pricing page, read on **2026-12-20**. Dollars per million tokens:
 
 | Model | Input | Output | Cache write, 5 min | Cache write, 1 h | Cache read |
 |---|---|---|---|---|---|
