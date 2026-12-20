@@ -1,0 +1,4 @@
+plain slots used 300 of 300 0.48 s
+wren slots used 30 of 300 0.65 s
+heron slots used 0 of 300 0.77 s
+crane slots used 120 of 300 0.48 s

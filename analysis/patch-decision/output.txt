@@ -1,0 +1,18 @@
+WARNING  ADV-2026-0102: crane/openssl before 1.1.1w-0, severity 95, marked exploited on day 5
+FLEET    pay-api and pay-worker (team payments) both run openssl 1.1.1n-0
+
+EXPOSURE pay-api    fix_by day 9  overdue=False  accepted_until=40
+EXPOSURE pay-worker fix_by day 9  overdue=True  accepted_until=None
+
+RULE     each deployment can only be upgraded on a day whose number mod 7 is in its windows (pay-worker: [2]); 16 mod 7 = 2
+RULE     the plan for a day may hold at most `slots` upgrades
+
+PLAN day 16, slots=1:
+   pay-worker  openssl (crane) -> 1.1.1w-0
+PLAN day 16, slots=2:
+   pay-worker  openssl (crane) -> 1.1.1w-0
+   pay-worker  yamlparse (heron) -> 6.0
+PLAN day 16, slots=3:
+   pay-worker  openssl (crane) -> 1.1.1w-0
+   pay-worker  yamlparse (heron) -> 6.0
+   pay-worker  http-kit (wren) -> 2.4.1

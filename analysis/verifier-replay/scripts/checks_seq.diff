@@ -1,0 +1,9 @@
+2490c2490
+<             reads = list(ex.map(lambda i: call("GET", "/exposures?limit=500" if i % 2 else "/summary", token=w.tok["ops"]), range(49)))
+---
+>             reads = list(ex.map(lambda i: call("GET", "/exposures?limit=500" if i % 2 else "/summary", token=w.tok["ops"]), range(int(__import__('os').environ.get('READS','49')))))
+2492c2492,2493
+<         timing.setdefault("read during plan", []).extend(x.el for x in reads)
+---
+>         if reads:
+>             timing.setdefault("read during plan", []).extend(x.el for x in reads)

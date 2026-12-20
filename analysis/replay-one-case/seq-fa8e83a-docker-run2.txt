@@ -1,0 +1,78 @@
+== concentrated
+     conc-heron-1pkg: 91505 open exposures after publication
+PASS conc-heron-1pkg d3 slots=300 plan follows rules (300 upgrades)
+PASS conc-heron-1pkg d4 slots=5 plan follows rules (300 upgrades)
+PASS conc-heron-1pkg d5 slots=1000 plan follows rules (300 upgrades)
+PASS conc-heron-1pkg d6 slots=1000 plan follows rules (300 upgrades)
+PASS conc-heron-1pkg d7 slots=40 plan follows rules (300 upgrades)
+PASS conc-heron-1pkg d8 slots=1 plan follows rules (186 upgrades)
+PASS conc-heron-1pkg: exposures equal oracle (94622)
+PASS conc-heron-1pkg: export 200 / import 204
+     conc-heron-1pkg advisory: n=600 p50=1ms p99=1ms max=11ms
+     conc-heron-1pkg export: n=1 p50=277ms p99=277ms max=277ms
+     conc-heron-1pkg exposure page: n=100 p50=76ms p99=162ms max=162ms
+     conc-heron-1pkg import (10 s): n=1 p50=747ms p99=747ms max=747ms
+     conc-heron-1pkg plan: n=6 p50=359ms p99=409ms max=409ms
+     conc-heron-1pkg release: n=3000 p50=1ms p99=3ms max=10ms
+     conc-heron-1pkg scan: n=1986 p50=14ms p99=61ms max=89ms
+     conc-heron-1pkg yank: n=30 p50=0ms p99=0ms max=0ms
+PASS conc-heron-1pkg: every request within its limit
+     conc-crane-1pkg: 91505 open exposures after publication
+PASS conc-crane-1pkg d3 slots=300 plan follows rules (300 upgrades)
+PASS conc-crane-1pkg d4 slots=5 plan follows rules (300 upgrades)
+PASS conc-crane-1pkg d5 slots=1000 plan follows rules (300 upgrades)
+PASS conc-crane-1pkg d6 slots=1000 plan follows rules (300 upgrades)
+PASS conc-crane-1pkg d7 slots=40 plan follows rules (300 upgrades)
+PASS conc-crane-1pkg d8 slots=1 plan follows rules (186 upgrades)
+PASS conc-crane-1pkg: exposures equal oracle (94622)
+PASS conc-crane-1pkg: export 200 / import 204
+     conc-crane-1pkg advisory: n=600 p50=1ms p99=1ms max=54ms
+     conc-crane-1pkg export: n=1 p50=322ms p99=322ms max=322ms
+     conc-crane-1pkg exposure page: n=100 p50=24ms p99=90ms max=90ms
+     conc-crane-1pkg import (10 s): n=1 p50=1100ms p99=1100ms max=1100ms
+     conc-crane-1pkg plan: n=6 p50=397ms p99=471ms max=471ms
+     conc-crane-1pkg release: n=3000 p50=1ms p99=4ms max=10ms
+     conc-crane-1pkg scan: n=1986 p50=24ms p99=104ms max=147ms
+     conc-crane-1pkg yank: n=30 p50=0ms p99=0ms max=0ms
+PASS conc-crane-1pkg: every request within its limit
+     conc-wren-3pkg: 91069 open exposures after publication
+PASS conc-wren-3pkg d3 slots=300 plan follows rules (900 upgrades)
+PASS conc-wren-3pkg d4 slots=5 plan follows rules (609 upgrades)
+PASS conc-wren-3pkg d5 slots=1000 plan follows rules (900 upgrades)
+PASS conc-wren-3pkg d6 slots=1000 plan follows rules (900 upgrades)
+PASS conc-wren-3pkg d7 slots=40 plan follows rules (900 upgrades)
+PASS conc-wren-3pkg d8 slots=1 plan follows rules (300 upgrades)
+PASS conc-wren-3pkg: exposures equal oracle (93162)
+PASS conc-wren-3pkg: export 200 / import 204
+     conc-wren-3pkg advisory: n=600 p50=1ms p99=1ms max=1ms
+     conc-wren-3pkg export: n=1 p50=276ms p99=276ms max=276ms
+     conc-wren-3pkg exposure page: n=100 p50=23ms p99=64ms max=64ms
+     conc-wren-3pkg import (10 s): n=1 p50=752ms p99=752ms max=752ms
+     conc-wren-3pkg plan: n=6 p50=375ms p99=448ms max=448ms
+     conc-wren-3pkg release: n=3000 p50=1ms p99=3ms max=9ms
+     conc-wren-3pkg scan: n=2100 p50=12ms p99=56ms max=88ms
+     conc-wren-3pkg yank: n=90 p50=0ms p99=0ms max=0ms
+PASS conc-wren-3pkg: every request within its limit
+     conc-plain-1pkg: 91505 open exposures after publication
+PASS conc-plain-1pkg d3 slots=300 plan follows rules (300 upgrades)
+PASS conc-plain-1pkg d4 slots=5 plan follows rules (5 upgrades)
+PASS conc-plain-1pkg d5 slots=1000 plan follows rules (300 upgrades)
+PASS conc-plain-1pkg d6 slots=1000 plan follows rules (300 upgrades)
+PASS conc-plain-1pkg d7 slots=40 plan follows rules (40 upgrades)
+PASS conc-plain-1pkg d8 slots=1 plan follows rules (1 upgrades)
+PASS conc-plain-1pkg: exposures equal oracle (91577)
+PASS conc-plain-1pkg: export 200 / import 204
+     conc-plain-1pkg advisory: n=600 p50=1ms p99=1ms max=56ms
+     conc-plain-1pkg export: n=1 p50=250ms p99=250ms max=250ms
+     conc-plain-1pkg exposure page: n=100 p50=11ms p99=70ms max=70ms
+     conc-plain-1pkg import (10 s): n=1 p50=686ms p99=686ms max=686ms
+     conc-plain-1pkg plan: n=6 p50=403ms p99=429ms max=429ms
+     conc-plain-1pkg release: n=3000 p50=1ms p99=3ms max=12ms
+     conc-plain-1pkg scan: n=1246 p50=12ms p99=54ms max=95ms
+     conc-plain-1pkg yank: n=30 p50=0ms p99=0ms max=0ms
+PASS conc-plain-1pkg: every request within its limit
+   (49.0s)
+PASS no 5xx / dropped connections anywhere
+PASS no request over its time limit
+
+SUMMARY: 0 FAIL, 0 WARN, 49s
